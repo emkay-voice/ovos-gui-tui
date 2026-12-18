@@ -121,3 +121,12 @@ def test_a_question_over_a_page_unless_the_page_asks_it():
     assert sum("Lights off?" in plain(l) for l in a.lines(60, 24)) == 1
     a.on_frame(template("colour", "SYSTEM_select", {"prompt": "Which?", "items": [{"label": "Blue", "value": "b"}]}))
     assert not any("Lights off?" in plain(l) for l in a.lines(60, 24))   # asked on another page: gone
+
+
+def test_on_a_wide_screen_the_page_is_beside_the_face():
+    a, _ = app()
+    a.on_frame(template("weather.skill", "SYSTEM_text", {"title": "Sunny", "text": "21 degrees"}))
+    wide = a.lines(140, 30)
+    assert len(wide) == 30 and any("▀" in l and "Sunny" in plain(l) for l in wide)   # face and page, one line
+    narrow = a.lines(70, 30)
+    assert not any("▀" in l and "Sunny" in plain(l) for l in narrow)                # face above the page

@@ -2,7 +2,7 @@
 pyte plays the terminal, and each cell is painted as it would look.
 
     pip install -e ".[docs]"
-    python tools/shots.py            writes docs/screens.png and docs/pages.png
+    python tools/shots.py            writes docs/screens.png, pages.png and wide.png
 """
 import fcntl
 import os
@@ -31,6 +31,9 @@ SHOTS = [
     (["--demo", "--face", "mark1"], 4.7),        # the Mark 1, talking
 ]
 PER_ROW = 3
+
+# a wide terminal: the page beside the face – docs/wide.png
+WIDE = [(["--demo", "pages"], 2.5), (["--demo", "pages"], 21.0), (["--demo", "pages"], 35.5), (["--demo", "pages"], 41.0)]
 
 # skills' pages: (arguments, seconds, keys pressed just before) – docs/pages.png
 PAGES = [
@@ -110,8 +113,8 @@ class Terminal:
                 pass
 
 
-def shoot(args, at, keys="") -> Image.Image:
-    terminal = Terminal(args)
+def shoot(args, at, keys="", cols=80, rows=26) -> Image.Image:
+    terminal = Terminal(args, cols, rows)
     if keys:
         terminal.run(at - 0.8)
         os.write(terminal.fd, keys.encode())
@@ -141,6 +144,9 @@ def main():
     print(out)
     out = ROOT / "docs" / "pages.png"
     sheet([shoot(args, at, keys) for args, at, keys in PAGES], PER_ROW, out)
+    print(out)
+    out = ROOT / "docs" / "wide.png"
+    sheet([shoot(args, at, cols=130, rows=30) for args, at in WIDE], 2, out)
     print(out)
 
 

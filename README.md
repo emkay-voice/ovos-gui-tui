@@ -112,8 +112,12 @@ The only thing it needs besides Python is [websockets](https://pypi.org/project/
 ## Speech bubbles and pages
 
 With no page on screen, what is said comes in a speech bubble from the face, word by word as fast as it is spoken
-(the visemes say how long the line takes). When a skill shows a page, the face moves to the top and the page fills
-the rest; then only a question (`expect_response`) comes in a bubble, and only when the page doesn't already say it.
+(the visemes say how long the line takes). When a skill shows a page, the page goes beside the face on a wide
+terminal (at least 90 columns and 2.4 times as wide as it is tall), as on a screen lying down in ovos-gui-web; on a
+narrow one the face moves small to the top. Over a page only a question (`expect_response`) comes in a bubble, and
+only when the page doesn't already say it.
+
+![A wide terminal: the face beside a markdown page, a timer, a question over a teacher's page, and a yes/no question](https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/docs/wide.png)
 
 Every GUI-1 template has a text version. A terminal can't show pictures or video, so they become a line saying what
 they are.
@@ -170,7 +174,7 @@ python e2e/run.py
 ```sh
 pip install -e ".[test,docs]"
 pytest -q tests           # the protocol, the state, the pages, the face's timing, answers, the client over replays and a WebSocket
-python tools/shots.py     # docs/screens.png and docs/pages.png, taken from the demos running in a pseudo-terminal
+python tools/shots.py     # docs/screens.png, pages.png and wide.png, taken from the demos running in a pseudo-terminal
 ```
 
 ## Category

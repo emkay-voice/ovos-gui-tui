@@ -12,6 +12,7 @@ With nothing on screen but the face:     With a skill's page:
     │ ● connected        Emkay     │      │ ● connected   skill · page   │
     └──────────────────────────────┘      └──────────────────────────────┘
 
+On a wide terminal the page goes beside the face instead of under it.
 What is said comes word by word, as fast as it is spoken. Over a page only a
 question is shown (``expect_response``), and only when the page doesn't say it already.
 """
@@ -37,6 +38,8 @@ LINGER = 8.0            # what was said stays this long after it has been said
 WORDS_PER_SECOND = 2.6  # how fast words come when no visemes say how long the line takes
 PAGE_WIDTH = 76         # a page is never wider than this, so lines stay easy to read
 BUBBLE_LINES = 4        # at most this many lines in a speech bubble; the newest words win
+SIDE_RATIO = 2.4        # a terminal this many times wider (in cells) than tall puts a page beside the face …
+SIDE_MIN_COLS = 90      # … when it also has room for both
 
 
 class App:
@@ -161,32 +164,49 @@ class App:
         if self.caption_until is not None and now > self.caption_until:
             self.caption, self.caption_until = "", None
 
+        # On a wide screen a page goes beside the face, as on a screen lying down in ovos-gui-web;
+        # on a narrow one the face sits small above the page.
+        side = cols >= SIDE_RATIO * rows and cols >= SIDE_MIN_COLS
+        face_cols = max(24, min(60, int(cols * 0.38))) if side else cols
+        right = cols - face_cols if side else cols
         ns = self.state.current
-        width = max(10, min(cols - 4, PAGE_WIDTH))
+        width = max(10, min(right - 4, PAGE_WIDTH))
         self.page = render_page(ns.template, ns.data, width, now) if ns else None
         key = (ns.skill_id, ns.template, id(ns.data)) if ns and self.page else None
         if key != self.page_key:                      # a new page: nothing chosen or typed on it yet
             self.page_key, self.selected, self.typed = key, 0, ""
 
         room = rows - 1
-        if self.page:
+        if not self.page:
+            bubble = self.bubble(self.caption, width, cols, now) if self.caption else []
+            out = self.face_lines(cols, max(3, room - len(bubble)), now) + bubble
+        else:
             body = self.page_body(ns, width)
             asked = (self.question and self.caption and self.asked_on == (ns.skill_id, ns.template)
                      and self.caption.lower() not in self.page.says.lower())
-            bubble = self.bubble(self.caption, width, cols, now, accent=True) if asked else []
-            face_height = max(4, min(rows // 3 + 2, room - len(body) - len(bubble) - 1))
-            out = self.face_lines(cols, face_height, now)
-            left = max(0, (cols - min(width, max([line_width(b) for b in body] + [1]))) // 2)
-            space = room - len(out) - len(bubble)
-            shown = body if len(body) <= space else body[:max(0, space - 1)] + [[Span("…", "dim")]]
-            out += [render(line, cols, left, self.truecolor) for line in shown]
-            out += [""] * (room - len(out) - len(bubble)) + bubble
-        else:
-            bubble = self.bubble(self.caption, width, cols, now) if self.caption else []
-            out = self.face_lines(cols, max(3, room - len(bubble)), now) + bubble
+            bubble = self.bubble(self.caption, width, right, now, accent=True) if asked else []
+            if side:
+                column = self.page_column(body, width, right, room - len(bubble), centred=True) + bubble
+                column += [""] * (room - len(column))
+                face = self.face_lines(face_cols, room, now)
+                out = [f + c for f, c in zip(face, column)]
+            else:
+                face_height = max(4, min(rows // 3 + 2, room - len(body) - len(bubble) - 1))
+                out = self.face_lines(cols, face_height, now)
+                out += self.page_column(body, width, cols, room - len(out) - len(bubble)) + bubble
         out = out[:room] + [""] * (room - len(out))
         out.append(self.status_line(cols, ns, now))
         return out
+
+    def page_column(self, body: list, width: int, cols: int, height: int, centred: bool = False) -> list:
+        """The page's lines in a column ``cols`` wide and ``height`` high: the text block in the middle across, and
+        down too when ``centred``; cut with … when it is too long."""
+        if len(body) > height:
+            body = body[:max(0, height - 1)] + [[Span("…", "dim")]]
+        left = max(0, (cols - min(width, max([line_width(line) for line in body] + [1]))) // 2)
+        top = (height - len(body)) // 2 if centred else 0
+        lines = [render(line, cols, left, self.truecolor) for line in body]
+        return [" " * cols] * top + lines + [""] * (height - top - len(lines))
 
     def page_body(self, ns, width: int) -> list:
         """The page's lines, with the pager, the answers to choose from and the field to type in."""
