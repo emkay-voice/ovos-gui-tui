@@ -1,0 +1,19 @@
+{"_note": "the start of the demo: the face talks in speech bubbles, with expressions"}
+{"type": "welcome", "protocol": "ovos-gui-1", "version": 1, "session_id": "default", "server": "demo"}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "Hi! I'm the screen. When nothing else is shown, what I say comes in a speech bubble, word by word with my voice."}, "session_id": "default"}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "Why did the robot go on holiday?"}, "session_id": "default"}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "wink", "seconds": 2}, "session_id": "default"}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "To recharge its batteries!"}, "session_id": "default"}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "laughing", "seconds": 2.5}, "session_id": "default"}
+{"type": "pause", "ms": 3000}
+{"type": "pause", "ms": 1500}
+{"type": "status", "event_name": "ovos.listener.record.started", "data": {}}
+{"type": "pause", "ms": 1500}
+{"type": "status", "event_name": "ovos.listener.record.ended", "data": {}}
+{"type": "status", "event_name": "ovos.utterance.handle", "data": {"utterances": ["what does the moon smell like"]}}
+{"type": "pause", "ms": 1200}
+{"type": "status", "event_name": "ovos.intent.unmatched", "data": {}}
+{"type": "pause", "ms": 1800}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "Sorry, I don't know that one."}}
+{"type": "pause", "ms": 2500}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "rest"}}

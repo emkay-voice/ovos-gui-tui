@@ -1,0 +1,52 @@
+"""ovos-gui-tui against a real OVOS GUI stack (start it with e2e/stack.sh): skill.py plays a skill and the
+listener over the bus, and each step is checked on the terminal screen. Writes docs/e2e.png.
+
+    pip install -r e2e/requirements.txt -e ".[docs]"
+    e2e/stack.sh
+    python e2e/run.py
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from shots import Terminal, sheet  # noqa: E402
+
+SKILL = "ovos-skill-e2e.andlo"
+# what must be on the screen at each step (the face itself is checked by the unit tests)
+EXPECT = {
+    "rest": ["● ws://127.0.0.1:18182/gui1"],
+    "listening": [],
+    "thinking": [],
+    "speaking": ["Here is your list.", "Shopping", "• Eggs", "• Milk", f"{SKILL} · SYSTEM_list"],
+    "text": ["ovos-gui-tui", "Hello from a real OVOS bus", f"{SKILL} · SYSTEM_text"],
+    # nothing could answer: the page is gone and the face is sad for a moment
+    "unmatched": ["Emkay   f face"],
+}
+
+
+def main():
+    terminal = Terminal(["--url", "ws://127.0.0.1:18182/gui1"])
+    terminal.run(2)
+    skill = subprocess.Popen([sys.executable, str(ROOT / "e2e" / "skill.py"), "2"], stdout=subprocess.PIPE, text=True)
+    pictures, failed = [], []
+    for line in skill.stdout:
+        name = json.loads(line)["step"]
+        terminal.run(1.2)
+        screen = terminal.text()
+        missing = [want for want in EXPECT[name] if want not in screen]
+        print(f"{'✗' if missing else '✓'} {name}" + (f": missing {missing}" if missing else ""))
+        if missing:
+            failed.append(name)
+            print(screen)
+        pictures.append(terminal.picture())
+    skill.wait()
+    terminal.close()
+    sheet(pictures, 3, ROOT / "docs" / "e2e.png")
+    sys.exit(1 if failed or len(pictures) != len(EXPECT) else 0)
+
+
+if __name__ == "__main__":
+    main()

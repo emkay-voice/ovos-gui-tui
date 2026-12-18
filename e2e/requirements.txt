@@ -1,0 +1,7 @@
+# The OVOS GUI stack the end-to-end test runs against, pinned (the same as ovos-gui-web's e2e). ovos-gui 1.6 loads GUI adapters; the adapter
+# needs ovos-plugin-manager's gui branch.
+ovos-plugin-manager @ git+https://github.com/OpenVoiceOS/ovos-plugin-manager@38af8d3a351ba2dfb144a7d7008ad98b091b8a85
+ovos-gui==1.6.0a1
+ovos-messagebus==0.2.7a1
+ovos-bus-client==2.12.1a1
+ovos-gui-plugin-visage @ git+https://github.com/OscillateLabsLLC/ovos-gui-plugin-visage@734b87b5c36cad0ac8f9e281cc3a146d82cad98d

@@ -1,0 +1,62 @@
+{"_note": "every expression on the sheet, one after another (ovos.face.expression); a face pack without one shows its fallback"}
+{"type": "welcome", "protocol": "ovos-gui-1", "version": 1, "session_id": "default", "server": "demo"}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "blink", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "surprised", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "waiting", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "sleepy", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "happy", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "look-left", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "look-right", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "look-up", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "look-down", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "thinking", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "sad", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "shy", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "skeptical", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "yawning", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "tired", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "laughing", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "proud", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "wink", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "singing", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "loving", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "almost", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "pondering", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "working", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "panting", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "eye-roll", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "cross-eyed", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "dizzy", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "confused", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "crazy", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}
+{"type": "status", "event_name": "ovos.face.expression", "data": {"name": "evil", "seconds": 1.6}}
+{"type": "pause", "ms": 1900}

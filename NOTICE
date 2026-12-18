@@ -1,0 +1,12 @@
+ovos-gui-tui
+
+Parts of this software are ported from ovos-gui-web (https://github.com/emkay-voice/ovos-gui-web) and, through it,
+from ovos-gui-visage (https://github.com/OscillateLabsLLC/ovos-gui-visage), Copyright Oscillate Labs LLC, licensed
+under the Apache License, Version 2.0:
+
+- ovos_gui_tui/protocol.py, client.py, state.py and status.py: the GUI-1 wire frames, how they build the display
+  state, and the status topics a screen follows.
+- ovos_gui_tui/faces/emkay.py: the viseme shapes, the lens eyes, the outline mouth and the emkay face layout.
+- ovos_gui_tui/faces/mark1.py: the Mark 1 ring eyes, matrix mouth and the firmware mouth bitmaps (visage ported the
+  faceplate from ovos-virtual-mark1).
+- ovos_gui_tui/demo/*.jsonl: recordings of GUI-1 frames from ovos-gui-web's demo.
