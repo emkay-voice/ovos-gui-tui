@@ -406,7 +406,7 @@ class App:
         elif ns and self.page:
             right = f"{ns.skill_id} · {ns.template}"
         elif self.core and self.core.up:
-            right = f"{self.face.title}   space talk  ↵ type  s settings  f face  q quit"
+            right = f"{self.face.title}   space talk  ↵ type  s settings  q quit"
         else:
             right = f"{self.face.title}   s settings  f face  q quit"
         room = cols - width_of(right) - 2
