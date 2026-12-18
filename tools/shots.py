@@ -48,6 +48,9 @@ PAGES = [
     (["--demo", "pages"], 54.0, "Andreas"),      # type an answer
 ]
 
+# ⚙ – docs/settings.png: the Screen page, in Danish (keys are sent at once, and a page is read in a thread, so a
+# picture can't go further into it than opening it)
+SETTINGS = [(["--demo", "--lang", "da-DK"], 2.0, "s\r")]
 
 def colour(value, default):
     if isinstance(value, str) and len(value) == 6:
@@ -66,6 +69,8 @@ def paint(screen) -> Image.Image:
         for x in range(screen.columns):
             ch = screen.buffer[y][x]
             fg, bg = colour(ch.fg, (150, 150, 150)), colour(ch.bg, (0, 0, 0))
+            if ch.reverse:
+                fg, bg = bg if ch.bg != "default" else (0, 0, 0), fg if ch.fg != "default" else (200, 200, 200)
             box = (x * CELL_W, y * CELL_H, x * CELL_W + CELL_W - 1, y * CELL_H + CELL_H - 1)
             if ch.data == "▀":
                 draw.rectangle((box[0], box[1], box[2], box[1] + CELL_H // 2 - 1), fill=fg)
@@ -84,7 +89,8 @@ class Terminal:
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
-            os.environ.update(COLORTERM="truecolor", PYTHONPATH=str(ROOT))
+            # a settings folder of its own, so the pictures don't depend on what was chosen on this machine
+            os.environ.update(COLORTERM="truecolor", PYTHONPATH=str(ROOT), XDG_CONFIG_HOME="/tmp/ovos-gui-tui-shots")
             os.execvp(sys.executable, [sys.executable, "-m", "ovos_gui_tui", *args])
         self.screen = pyte.Screen(cols, rows)
         self.stream = pyte.ByteStream(self.screen)
@@ -144,6 +150,9 @@ def main():
     print(out)
     out = ROOT / "docs" / "pages.png"
     sheet([shoot(args, at, keys) for args, at, keys in PAGES], PER_ROW, out)
+    print(out)
+    out = ROOT / "docs" / "settings.png"
+    sheet([shoot(args, at, keys, cols=130, rows=30) for args, at, keys in SETTINGS], 1, out)
     print(out)
     out = ROOT / "docs" / "wide.png"
     sheet([shoot(args, at, cols=130, rows=30) for args, at in WIDE], 2, out)

@@ -5,6 +5,9 @@
     ovos-gui-tui --face mark1             the Mark 1 face
     ovos-gui-tui --demo                   recorded frames, no OVOS needed
 
+s opens ⚙: this screen's own settings, and the control panel's pages (ovos-control-panel, by default on port 8500
+of the same host) drawn as text. A locked panel asks for its access token there; it is kept only while running.
+
 Unless --no-core, it also opens OVOS' core bus on the same host, so space starts listening and Enter lets you
 type to OVOS (core.py); everything else is GUI-1.
 """
@@ -20,6 +23,7 @@ from . import __version__
 from .app import App
 from .client import websocket_link
 from .core import CoreLink
+from .panel import Panel
 from . import settings
 from .faces import FACES, PackError, load
 from .protocol import DEFAULT_SESSION, PATH, PORT
@@ -51,6 +55,12 @@ def keys_from(stream):
     return read, restore
 
 
+def default_lang() -> str:
+    """The language from the environment: da_DK.UTF-8 is da-DK."""
+    code = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").split(".")[0]
+    return code.replace("_", "-") if code and code not in ("C", "POSIX") else "en-US"
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="ovos-gui-tui", description="An OpenVoiceOS GUI-1 screen in a terminal.")
     ap.add_argument("--host", default="127.0.0.1", help="where the GUI-1 adapter runs (default 127.0.0.1)")
@@ -60,6 +70,11 @@ def main(argv=None) -> None:
     ap.add_argument("--core", metavar="URL",
                     help="OVOS' core bus, to talk (space) and type (Enter) to it (default ws://HOST:8181/core)")
     ap.add_argument("--no-core", action="store_true", help="don't use the core bus: only show")
+    ap.add_argument("--panel", metavar="URL",
+                    help="the control panel, for its pages under s (default http://HOST:8500/)")
+    ap.add_argument("--no-panel", action="store_true", help="only this screen's own settings under s")
+    ap.add_argument("--lang", default=default_lang(),
+                    help="the language of the settings pages (default: from $LANG, else en-US)")
     ap.add_argument("--face",
                     help=f"the face: {', '.join(FACES)}, or a face pack's .json file (default: the one chosen last, "
                          "on the control panel's Screen page or with f; emkay at first)")
@@ -70,15 +85,16 @@ def main(argv=None) -> None:
     ap.add_argument("--version", action="version", version=f"ovos-gui-tui {__version__}")
     args = ap.parse_args(argv)
 
-    core = None
+    core, host = None, args.host
     if args.demo:
         connect, where = replay_link(recording(args.demo)), f"demo: {args.demo}"
     else:
         url = args.url or f"ws://{args.host}:{args.port}{PATH}"
         connect, where = websocket_link(url), url
+        host = urlparse(url).hostname or args.host
         if not args.no_core:
-            host = urlparse(url).hostname or args.host
             core = CoreLink(args.core or f"ws://{host}:8181/core", args.session)
+    panel = None if args.no_panel or (args.demo and not args.panel) else Panel(args.panel or f"http://{host}:8500/")
     colours = truecolor() if args.colors == "auto" else args.colors == "24bit"
 
     saved = settings.load()
@@ -89,7 +105,7 @@ def main(argv=None) -> None:
             ap.error(f"--face: {err}")
         saved["face"] = settings.DEFAULTS["face"]   # a saved face pack that is gone: Emkay's again
     app = App(connect, face=args.face, session_id=args.session, where=where, truecolor=colours, core=core,
-              settings=saved, save=settings.save)
+              settings=saved, save=settings.save, panel=panel, lang=args.lang)
     # Ctrl-C quits, also when started from something that ignores it (a background job does)
     signal.signal(signal.SIGINT, signal.default_int_handler)
     read, restore = keys_from(sys.stdin) if sys.stdin.isatty() else (None, lambda: None)

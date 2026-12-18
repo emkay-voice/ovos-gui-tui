@@ -5,7 +5,8 @@
 OpenVoiceOS' screen in a terminal: the face, drawn in half blocks, that listens, thinks, talks with the visemes,
 blinks, laughs and is sad when nothing could answer. What it says comes in a speech bubble, word by word. Skills'
 pages are shown as text – markdown, lists, tables, the weather, a timer, the player – and a question can be answered
-right there: yes or no, a choice from a list, or a typed answer. Made for [Emkay](https://emkay.ai), works on any
+right there: yes or no, a choice from a list, or a typed answer. `s` opens the settings: the screen's own, and the
+OVOS control panel's pages as text. Made for [Emkay](https://emkay.ai), works on any
 OpenVoiceOS.
 
 It is a GUI-1 client, like [ovos-gui-visage](https://github.com/OscillateLabsLLC/ovos-gui-visage) and
@@ -33,6 +34,8 @@ ovos-gui-tui --face ./owl.json         # a face pack of your own
 | `--url` | The adapter's whole address instead (`ws://host:18182/gui1`). |
 | `--session` | The GUI-1 session to show (default `default`). |
 | `--core`, `--no-core` | OVOS' core bus, for talking and typing to OVOS (default `ws://<the adapter's host>:8181/core`), or none. |
+| `--panel`, `--no-panel` | The OVOS control panel, for its pages under `s` (default `http://<the adapter's host>:8500/`), or only this screen's own settings. |
+| `--lang` | The language of the settings pages (default from `$LANG`, else `en-US`). |
 | `--face` | `emkay`, `visage`, `mark1`, or a face pack's `.json` file. By default the one chosen last (`f`, or the control panel's Screen page). |
 | `--demo [RECORDING]` | Play recorded frames: `tour` (default), `pages`, `expressions`, or a `.jsonl` file of your own. |
 | `--colors` | `24bit` or `256`. By default it goes by what the terminal says (`COLORTERM`). |
@@ -44,6 +47,7 @@ ovos-gui-tui --face ./owl.json         # a face pack of your own
 | `←` `→`, `PgUp` `PgDn` | Turn the page, when a skill has more than one. |
 | `space` | Start listening, as a tap on the face does (core bus). |
 | `Enter`, typing | Say something to OVOS by typing it (core bus). When OVOS has asked a question, just type the answer. |
+| `s` | Settings: see [below](#settings). |
 | `f` | The next face. |
 | `q`, `Esc`, `Ctrl-C` | Quit (while typing only `Ctrl-C`, since letters are typed there). |
 
@@ -85,13 +89,32 @@ works too; a terminal face draws many of them alike (`face.py` says which). ovos
 its adapters yet; [OpenVoiceOS/ovos-gui#147](https://github.com/OpenVoiceOS/ovos-gui/pull/147) does it for the face
 cue. Until then expressions come from the face itself (sad when nothing could answer) and from replays.
 
-## The screen's own settings
+## Settings
 
-Which face, speech bubbles on or off, and when the face sleeps at night are the OVOS control panel's **Screen**
-page – the same page ovos-gui-web answers, so every screen is set up the same way, and a screen with no keyboard
-from the panel on a phone. The page asks on the core bus (`ovos.screen.settings.get` / `.set`) and the screen
-answers itself; this one keeps them in `~/.config/ovos-gui-tui/screen.json`. For the panel to find the page, add
-`"ovos-gui-tui"` to `webui.pages.packages` in `mycroft.conf`.
+`s` opens ⚙, as the gear does on ovos-gui-web: the screen's own page first, then the OVOS control panel's menu, with
+the face beside it on a wide terminal.
+
+- **Screen** – which face, speech bubbles on or off, and when the face sleeps at night. It is answered here, so it
+  works with no control panel at all (and in the demo).
+- **The control panel's pages.** A page a skill or plugin describes in a `controlpanel.json` is drawn as text and
+  works with the keys: texts and steps, status cards (asked again when they say so), lists with their buttons,
+  rename and confirmations, tabs, and forms with every field type and Save. A part a terminal can't do (an upload,
+  a QR code) says where it is in the panel; so do the panel's own pages, marked `↗`, with their address.
+- **Locked.** When the panel has an access token, the menu asks for it; it is kept only while ovos-gui-tui runs.
+
+`↑` `↓` moves, `Enter` chooses (presses a button, ticks a box, starts typing in a field), `←` `→` changes a choice,
+a tab or which button in a row, `Esc` goes one step back. It reads the panel over its HTTP API
+([for other user interfaces](https://github.com/OpenVoiceOS/ovos-control-panel/blob/dev/docs/for-other-uis.md)):
+[panel.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/panel.py) asks,
+[described.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/described.py) draws a page.
+
+![⚙ in the demo: the Screen page, in Danish, beside the face](https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/docs/settings.png)
+
+**The Screen page in the control panel.** It is the same page ovos-gui-web answers, so every screen is set up the
+same way, and a screen with no keyboard from the panel on a phone. The page asks on the core bus
+(`ovos.screen.settings.get` / `.set`) and the screen answers itself; this one keeps them in
+`~/.config/ovos-gui-tui/screen.json`. For the panel to find the page, add `"ovos-gui-tui"` to
+`webui.pages.packages` in `mycroft.conf`.
 [docs/SCREEN.md](https://github.com/emkay-voice/ovos-gui-tui/blob/main/docs/SCREEN.md) describes the contract.
 
 ## GUI-1, as this client speaks it
@@ -111,6 +134,7 @@ Each part of the protocol is one small file in `ovos_gui_tui/`:
 | [canvas.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/canvas.py), [screen.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/screen.py) | Pixels as half blocks (`▀`, two pixels a cell) with smooth edges, and the terminal: plain ANSI, only changed lines rewritten. No curses. |
 | [app.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/app.py) | Ties them together: lays out the screen, the speech bubbles, and sends what the user chose. |
 | [core.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/core.py), [settings.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/settings.py) | Not GUI-1: the core bus, to start listening, say what was typed, and answer the control panel's Screen page. |
+| [panel.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/panel.py), [described.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/described.py), [settingsview.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/settingsview.py) | Not GUI-1 either: ⚙, the control panel's menu and pages as text. |
 | [replay.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/replay.py) | A pretend adapter that plays recordings, for `--demo` and the tests. |
 
 A real session with ovos-gui-plugin-visage, recorded during the end-to-end test below (one JSON object per

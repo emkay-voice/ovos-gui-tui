@@ -28,6 +28,9 @@ from .face import FaceModel
 from .faces import FACES, Place, load
 from .keys import parse
 from .pages import render_page
+from .panel import LocalScreen
+from .described import call_now
+from .settingsview import SettingsView
 from .screen import DIM, RESET, fit, width_of
 from .state import GuiState
 from .status import role_of
@@ -46,7 +49,8 @@ SIDE_MIN_COLS = 90      # … when it also has room for both
 class App:
     def __init__(self, connect, face: str = None, session_id: str = p.DEFAULT_SESSION,
                  where: str = "", clock=time.monotonic, truecolor: bool = True, core=None,
-                 settings: dict = None, save=lambda settings: None, local=time.localtime):
+                 settings: dict = None, save=lambda settings: None, local=time.localtime, panel=None,
+                 lang: str = "en"):
         self.clock = clock
         self.local = local              # the time of day, for bedtime
         self.core = core                # a CoreLink (core.py) for talking and typing, or None
@@ -54,6 +58,8 @@ class App:
         self.settings, self.save_settings = {**screen.DEFAULTS, **(settings or {})}, save
         face = face or self.settings["face"]
         self.where = where
+        self.panel, self.lang = panel, lang   # the control panel (panel.Panel) and the reader's language, for ⚙
+        self.gear = None                      # ⚙ when it is open (settingsview.py)
         self.truecolor = truecolor
         self.state = GuiState()
         self.face_model = FaceModel(clock())
@@ -93,6 +99,25 @@ class App:
         self.settings.update(changes)
         self.save_settings(self.settings)
         return self.screen_settings()
+
+    def open_settings(self) -> None:
+        self.gear = SettingsView(LocalScreen(self.screen_settings, self.change_settings), self.panel, self.lang,
+                                 later=self.later, clock=self.clock)
+
+    def later(self, fn, done) -> None:
+        """A request to the control panel, in a thread so the face keeps moving; ``done(ok, answer)`` after."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:  # no loop running (a test): at once
+            call_now(fn, done)
+            return
+
+        def landed(task):
+            if task.exception() is None:
+                done(True, task.result())
+            else:
+                done(False, task.exception())
+        loop.run_in_executor(None, fn).add_done_callback(landed)
 
     # ---- from the client ------------------------------------------------------
 
@@ -164,6 +189,9 @@ class App:
         page, ns = self.page, self.state.current
         if name == "ctrl-c":
             self.done.set()
+        elif self.gear:                                # ⚙ is open: the keys are its own, Esc goes back
+            if not self.gear.key(name):
+                self.gear = None
         elif self.reply is not None:                   # typing to OVOS: letters are letters
             if name == "enter":
                 if self.reply.strip():
@@ -193,6 +221,8 @@ class App:
         elif name == " " and self.core and self.core.up:
             self.talk(self.core.listen())
             self.notice, self.notice_until = "→ listening", self.clock() + 2.5
+        elif name in ("s", "S"):
+            self.open_settings()
         elif name in ("f", "F"):
             names = list(FACES) if self.face_name in FACES else [self.face_name, *FACES]
             self.change_settings({"face": names[(names.index(self.face_name) + 1) % len(names)]})
@@ -242,7 +272,17 @@ class App:
 
         typing = self.reply_lines(cols) if self.reply is not None else []
         room = rows - 1 - len(typing)
-        if not self.page:
+        if self.gear:                                 # ⚙ takes the page's place, the face stays
+            if side:
+                column = self.settings_lines(width, room)
+                out = [f + render(c, right, 2, self.truecolor)
+                       for f, c in zip(self.face_lines(face_cols, room, now), column)]
+            else:
+                face_height = max(4, min(rows // 4 + 1, room // 3))
+                out = self.face_lines(cols, face_height, now)
+                left = max(0, (cols - width) // 2)
+                out += [render(c, cols, left, self.truecolor) for c in self.settings_lines(width, room - face_height)]
+        elif not self.page:
             shown = self.caption and (self.settings["speech"] or self.question)   # speech bubbles off: questions only
             bubble = self.bubble(self.caption, width, cols, now) if shown else []
             out = self.face_lines(cols, max(3, room - len(bubble)), now) + bubble
@@ -264,6 +304,13 @@ class App:
         out = out[:room] + [""] * (room - len(out)) + typing
         out.append(self.status_line(cols, ns, now))
         return out
+
+    def settings_lines(self, width: int, height: int) -> list:
+        """⚙ in ``height`` lines: where it is, the page, and the keys at the foot."""
+        head = [[Span("⚙ " + self.gear.title(), "bold accent")], []]
+        foot = [[], [Span(self.gear.words["tui.help"], "dim")]]
+        body = self.gear.lines(width, max(1, height - len(head) - len(foot)))
+        return (head + body + [[]] * (height - len(head) - len(foot) - len(body)) + foot)[:height]
 
     def reply_lines(self, cols: int) -> list:
         """The line to type to OVOS in, above the status line."""
@@ -354,12 +401,14 @@ class App:
             right = self.notice
         elif self.asking and self.reply is None:
             right = "type an answer"
+        elif self.gear:
+            right = "settings"
         elif ns and self.page:
             right = f"{ns.skill_id} · {ns.template}"
         elif self.core and self.core.up:
-            right = f"{self.face.title}   space talk  ↵ type  f face  q quit"
+            right = f"{self.face.title}   space talk  ↵ type  s settings  f face  q quit"
         else:
-            right = f"{self.face.title}   f face  q quit"
+            right = f"{self.face.title}   s settings  f face  q quit"
         room = cols - width_of(right) - 2
         if room < 10:
             return DIM + fit(left, cols) + RESET

@@ -86,6 +86,8 @@ def render(line, cols: int, left: int = 0, truecolor: bool = True) -> str:
     """A line as terminal text: ``left`` spaces in, cut at ``cols`` cells, colours reset at the end."""
     out, used = [" " * left], left
     for span in line:
+        if not span.text:
+            continue
         text = cut(span.text, cols - used) if used + width_of(span.text) > cols else span.text
         if not text:
             break
