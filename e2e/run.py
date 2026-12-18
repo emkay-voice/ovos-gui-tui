@@ -26,12 +26,15 @@ EXPECT = {
     # what is said with no page: in a speech bubble
     "said": ["│ That was the list. │"],
     # nothing could answer: the page is gone and the face is sad for a moment
-    "unmatched": ["Emkay   f face"],
+    "unmatched": ["Emkay   space talk"],
     # a yes/no question; run.py presses Enter on the first answer
     "confirm": ["Did the test work?", "[ It did ]  [ No ]"],
+    # a spoken question; run.py presses space (listen) and types an answer
+    "ask": ["What is your favourite colour?", "type an answer"],
 }
-# what must reach the bus when the answer is chosen
+# what must reach the bus: the answer chosen on the page (GUI-1), and the typed one (core bus)
 ANSWER = {"namespace": SKILL, "event": "confirm", "data": {"answer": True}}
+HEARD = ["listen", {"utterances": ["blue"]}]
 
 
 def main():
@@ -44,9 +47,9 @@ def main():
             continue
         step = json.loads(line)
         name = step["step"]
-        if name == "answered":
-            ok = step["data"] == ANSWER
-            print(f"{'✓' if ok else '✗'} answered: {step['data']}")
+        if name in ("answered", "heard"):
+            ok = step["data"] == (ANSWER if name == "answered" else HEARD)
+            print(f"{'✓' if ok else '✗'} {name}: {step['data']}")
             if not ok:
                 failed.append(name)
             continue
@@ -64,6 +67,10 @@ def main():
         pictures.append(terminal.picture())
         if name == "confirm":
             os.write(terminal.fd, b"\r")         # Enter: the first answer
+        elif name == "ask":
+            os.write(terminal.fd, b" ")           # space: listen
+            terminal.run(0.3)
+            os.write(terminal.fd, b"blue\r")     # and type the answer
     skill.wait()
     terminal.close()
     sheet(pictures, 3, ROOT / "docs" / "e2e.png")

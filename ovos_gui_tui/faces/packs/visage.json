@@ -1,0 +1,17 @@
+{
+  "format": "ovos-face/1",
+  "name": "visage",
+  "title": "Visage",
+  "author": "Oscillate Labs (ovos-gui-visage)",
+  "license": "Apache-2.0",
+  "eyes": "lens",
+  "mouth": "outline",
+  "layout": {
+    "full": {
+      "eyes": [{ "x": 110, "y": 190, "r": 71 }, { "x": 370, "y": 190, "r": 71 }],
+      "mouth": { "x": 240, "y": 480, "w": 318 }
+    }
+  },
+  "box": { "x": 0, "y": 75, "w": 480, "h": 470 },
+  "badge": { "shape": "circle", "centre": [240, 310], "radius": 363 }
+}

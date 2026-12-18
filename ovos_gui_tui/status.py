@@ -30,8 +30,10 @@ ROLES = {
     "ovos.audio.output.visemes": "visemes",
     "ovos.listener.sleep": "sleep",
     "ovos.listener.awoken": "awoken",
-    # a skill asks for an expression: data.name, and data.seconds for how long
+    # a skill asks for an expression: data.name, and data.seconds for how long (Emkay's, as visage's)
     "ovos.face.expression": "expression",
+    # GUI-1 §5.5 (draft, OpenVoiceOS/architecture#303): expression, gesture, gaze, duration_ms
+    "ovos.face.cue": "cue",
     # "stop": what was said and shown goes
     "ovos.stop": "stopped",
     # the room is dark (data.dark true) or light again (false): a resting face sleeps or wakes

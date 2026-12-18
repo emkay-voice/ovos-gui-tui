@@ -24,6 +24,7 @@ ovos-gui-tui --demo pages              # skills' pages, questions and answers
 ovos-gui-tui                           # the adapter on this machine, ws://127.0.0.1:18182/gui1
 ovos-gui-tui --host 192.168.1.50       # another OVOS
 ovos-gui-tui --face mark1              # the Mycroft Mark 1
+ovos-gui-tui --face ./owl.json         # a face pack of your own
 ```
 
 | | |
@@ -31,7 +32,8 @@ ovos-gui-tui --face mark1              # the Mycroft Mark 1
 | `--host`, `--port` | Where the GUI-1 adapter runs (default `127.0.0.1`, `18182`). |
 | `--url` | The adapter's whole address instead (`ws://host:18182/gui1`). |
 | `--session` | The GUI-1 session to show (default `default`). |
-| `--face` | `emkay` (default) or `mark1`. `f` switches while it runs. |
+| `--core`, `--no-core` | OVOS' core bus, for talking and typing to OVOS (default `ws://<the adapter's host>:8181/core`), or none. |
+| `--face` | `emkay` (default), `visage`, `mark1`, or a face pack's `.json` file. `f` switches while it runs. |
 | `--demo [RECORDING]` | Play recorded frames: `tour` (default), `pages`, `expressions`, or a `.jsonl` file of your own. |
 | `--colors` | `24bit` or `256`. By default it goes by what the terminal says (`COLORTERM`). |
 
@@ -40,11 +42,16 @@ ovos-gui-tui --face mark1              # the Mycroft Mark 1
 | `↑` `↓` (`←` `→` for yes/no), `Enter` | Choose an answer and send it. |
 | typing, `Enter`, `Esc` | In a field: type, send, clear. |
 | `←` `→`, `PgUp` `PgDn` | Turn the page, when a skill has more than one. |
+| `space` | Start listening, as a tap on the face does (core bus). |
+| `Enter`, typing | Say something to OVOS by typing it (core bus). When OVOS has asked a question, just type the answer. |
 | `f` | The next face. |
-| `q`, `Esc`, `Ctrl-C` | Quit (in a field only `Ctrl-C`, since letters are typed there). |
+| `q`, `Esc`, `Ctrl-C` | Quit (while typing only `Ctrl-C`, since letters are typed there). |
 
-It is best in a terminal of at least 60 × 20; bigger is smoother. A console with no desktop at all, such
-as a Raspberry Pi with a screen that starts straight into a terminal, works as long as it has 256 colours.
+It is best in a terminal of at least 60 × 20; bigger is smoother.
+
+**As a device's screen.** A Raspberry Pi or an old PC with a screen can start straight into ovos-gui-tui, with no
+desktop and no browser: [docs/CONSOLE.md](https://github.com/emkay-voice/ovos-gui-tui/blob/main/docs/CONSOLE.md)
+shows how, on the plain console or full screen in colour, with ready systemd files in `contrib/`.
 
 **What OVOS needs.** ovos-gui 1.6 or later with a GUI-1 adapter, such as visage's
 [ovos-gui-plugin-visage](https://github.com/OscillateLabsLLC/ovos-gui-plugin-visage), in `mycroft.conf`:
@@ -55,18 +62,28 @@ as a Raspberry Pi with a screen that starts straight into a terminal, works as l
 
 ## The faces
 
-- **emkay** – Emkay's face, from ovos-gui-web's `emkay` pack: round lens eyes, a grey ring with a white arc on top,
+- **emkay** – Emkay's face, ovos-gui-web's `emkay` face pack: round lens eyes, a grey ring with a white arc on top,
   and the smile. Its eyes look up and aside while it thinks, the highlight spins when it waits, a lid slides down to
   blink, ^^ when it is happy. The mouth takes the shape of each viseme while it talks; seven blue bars mean it is
   listening. Asleep, the eyes close and Zs float up.
+- **visage** – ovos-gui-visage's face, from its pack: the same eyes further apart and visage's flatter mouth.
 - **mark1** – the Mycroft Mark 1: two rings of 12 LEDs and the 32 × 8 matrix mouth with the firmware's own bitmaps
   for listening, thinking and each viseme. Blinking turns the LEDs off pair by pair, as the firmware does.
 
-A skill can ask for an expression with `ovos.face.expression` (`{"name": "happy", "seconds": 2}`). All the names on
-[Emkay's sheet](https://github.com/emkay-voice/design/tree/main/faces) are understood; a terminal face draws many of
-them alike (`face.py` says which), and a name it doesn't know is shown as rest. ovos-gui 1.6.0a1 does not forward
-`ovos.face.expression` to its adapters yet, so for now expressions come from the face itself (sad when nothing
-could answer) and from replays.
+**Face packs.** `emkay` and `visage` are drawn from ovos-gui-web's face packs (format `ovos-face/1`, its
+[docs/FACE_PACKS.md](https://github.com/emkay-voice/ovos-gui-web/blob/main/docs/FACE_PACKS.md)), so a pack of your
+own shows the same face in both: `--face ./owl.json`. This client draws the two core styles, `lens` eyes and the
+`outline` mouth, with the pack's places, stroke, lift and colours; a pack with styles of its own (a code pack) is
+refused with the reason.
+
+**Expressions.** A skill makes the face react with a face cue, `ovos.face.cue` – an expression, a gesture (blink,
+wink, roll the eyes) or where to look, with `duration_ms` – as proposed for GUI-1 §5.5 in
+[OpenVoiceOS/architecture#303](https://github.com/OpenVoiceOS/architecture/pull/303). An expression this face
+doesn't draw falls back as the proposal says, down to neutral. Emkay's older `ovos.face.expression`
+(`{"name": "happy", "seconds": 2}`, every name on [Emkay's sheet](https://github.com/emkay-voice/design/tree/main/faces))
+works too; a terminal face draws many of them alike (`face.py` says which). ovos-gui 1.6.0a1 passes neither on to
+its adapters yet; [OpenVoiceOS/ovos-gui#147](https://github.com/OpenVoiceOS/ovos-gui/pull/147) does it for the face
+cue. Until then expressions come from the face itself (sad when nothing could answer) and from replays.
 
 ## GUI-1, as this client speaks it
 
@@ -84,6 +101,7 @@ Each part of the protocol is one small file in `ovos_gui_tui/`:
 | [text.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/text.py), [keys.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/keys.py) | Styled text wrapped to the screen; the keys a terminal sends. |
 | [canvas.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/canvas.py), [screen.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/screen.py) | Pixels as half blocks (`▀`, two pixels a cell) with smooth edges, and the terminal: plain ANSI, only changed lines rewritten. No curses. |
 | [app.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/app.py) | Ties them together: lays out the screen, the speech bubbles, and sends what the user chose. |
+| [core.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/core.py) | Not GUI-1: the core bus, to start listening and to say what was typed. |
 | [replay.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/replay.py) | A pretend adapter that plays recordings, for `--demo` and the tests. |
 
 A real session with ovos-gui-plugin-visage, recorded during the end-to-end test below (one JSON object per
@@ -150,7 +168,10 @@ them on the bus as `gui.interaction`:
 
 ![Skills' pages: markdown, a recipe's second page, the weather, a timer, the player, a question over a teacher's page, yes or no, a choice, a typed answer](https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/docs/pages.png)
 
-It can't start listening (that takes the core bus, not GUI-1); that can come later.
+**Talking and typing to OVOS** isn't GUI-1, so it goes over OVOS' core bus
+([core.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/core.py)): space sends
+`mycroft.mic.listen`, and what is typed goes as `recognizer_loop:utterance`, as if it was heard – also the answer to
+a spoken question. Without the core bus (`--no-core`, or it can't be reached) it only shows.
 
 ## Tested against a real OVOS
 
@@ -158,8 +179,9 @@ It can't start listening (that takes the core bus, not GUI-1); that can come lat
 pinned in `e2e/requirements.txt`, the same as ovos-gui-web's end-to-end test. `e2e/skill.py` plays a skill and the
 listener with OVOS' own `GUIInterface` and bus messages, and `e2e/run.py` checks each step on the terminal's screen:
 the handshake, listening, thinking, a list page while it speaks, a text page, what is said in a speech bubble, the
-sad face after `complete_intent_failure`, and a `SYSTEM_confirm` question answered on the screen with Enter – the
-answer is checked where it arrives, as `gui.interaction` on the bus. It runs in CI on every push.
+sad face after `complete_intent_failure`, a `SYSTEM_confirm` question answered on the screen with Enter, and a
+spoken question answered by pressing space and typing – the answers are checked where they arrive on the bus, as
+`gui.interaction`, `mycroft.mic.listen` and `recognizer_loop:utterance`. It runs in CI on every push.
 
 ```sh
 pip install -r e2e/requirements.txt -e ".[docs]"

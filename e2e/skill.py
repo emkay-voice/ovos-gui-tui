@@ -1,6 +1,6 @@
 """The OVOS side of the end-to-end test: a skill and the listener and audio services, as they really talk – OVOS'
 own GUIInterface and bus messages. One JSON line per step, so run.py knows what the screen should show; at the
-question it waits for the answer run.py gives on the screen, and says what reached the bus."""
+questions it waits for the answers run.py gives on the screen, and says what reached the bus."""
 import json
 import sys
 import time
@@ -65,5 +65,17 @@ while not answers and time.time() < deadline:
     time.sleep(0.1)
 gui.release()
 print(json.dumps({"step": "answered", "data": answers[0] if answers else None}), flush=True)
+time.sleep(hold)
+
+# a spoken question: the screen starts listening (space) and types the answer, both over the core bus
+heard = []
+bus.on("mycroft.mic.listen", lambda m: heard.append("listen"))
+bus.on("recognizer_loop:utterance", lambda m: heard.append(m.data))
+bus.emit(Message("speak", {"utterance": "What is your favourite colour?", "expect_response": True}))
+print(json.dumps({"step": "ask"}), flush=True)
+deadline = time.time() + 30
+while len(heard) < 2 and time.time() < deadline:
+    time.sleep(0.1)
+print(json.dumps({"step": "heard", "data": heard}), flush=True)
 time.sleep(hold)
 bus.close()

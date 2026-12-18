@@ -1,0 +1,24 @@
+# ovos-gui-tui on the console's first screen (tty1), instead of the login prompt there.
+# Copy to /etc/systemd/system/, change User= and the path in ExecStart= to yours, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ovos-gui-tui
+# docs/CONSOLE.md says more.
+[Unit]
+Description=OpenVoiceOS' screen on the console (ovos-gui-tui)
+After=network-online.target ovos-gui.service
+Wants=network-online.target
+Conflicts=getty@tty1.service
+
+[Service]
+User=ovos
+ExecStart=/home/ovos/.venvs/ovos/bin/ovos-gui-tui
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Environment=TERM=linux
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+# ovos-gui-tui full screen in colour, with no desktop: cage (a kiosk compositor) runs one foot terminal.
+# Needs: sudo apt install cage foot (or dnf). Copy to /etc/systemd/system/, change User= and the path, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ovos-gui-tui-kiosk
+# docs/CONSOLE.md says more.
+[Unit]
+Description=OpenVoiceOS' screen, full screen in colour (ovos-gui-tui in cage and foot)
+After=network-online.target ovos-gui.service systemd-user-sessions.service
+Wants=network-online.target
+Conflicts=getty@tty1.service
+
+[Service]
+User=ovos
+PAMName=login
+TTYPath=/dev/tty1
+StandardInput=tty
+TTYReset=yes
+TTYVHangup=yes
+UtmpIdentifier=tty1
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/usr/bin/cage -- /usr/bin/foot --font=monospace:size=14 /home/ovos/.venvs/ovos/bin/ovos-gui-tui
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=graphical.target

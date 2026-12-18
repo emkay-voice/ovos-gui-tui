@@ -1,14 +1,29 @@
 """The faces. A face draws a ``Pose`` (face.py) on a canvas; it knows nothing about GUI-1 or time.
+Face packs (pack.py) are drawn from their JSON; the Mark 1 has its own drawing (mark1.py).
 
 Faces are placed on visage's frame, 480 wide and 800 tall with y going down, as in
 ovos-gui-web's face packs (docs/FACE_PACKS.md), so the numbers here are the same as
 there. ``Place`` fits the part of the frame a face covers (its ``box``) into the
 pixels the terminal has, without stretching.
 """
-from .emkay import EmkayFace
 from .mark1 import Mark1Face
+from .pack import PackError, PackFace
 
-FACES = {"emkay": EmkayFace, "mark1": Mark1Face}
+# The faces that come with it, by name: two face packs and the Mark 1.
+FACES = {
+    "emkay": lambda: PackFace.bundled("emkay"),
+    "visage": lambda: PackFace.bundled("visage"),
+    "mark1": Mark1Face,
+}
+
+
+def load(face: str):
+    """A face by its name, or from a face pack's JSON file (``--face ./owl.json``)."""
+    if face in FACES:
+        return FACES[face]()
+    if face.endswith(".json"):
+        return PackFace.from_file(face)
+    raise PackError(f"no face {face!r}: choose {', '.join(FACES)}, or give a face pack's .json file")
 
 
 class Place:

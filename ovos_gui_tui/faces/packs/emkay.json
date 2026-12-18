@@ -1,0 +1,52 @@
+{
+  "format": "ovos-face/1",
+  "name": "emkay",
+  "title": "Emkay",
+  "author": "Andreas Lorensen (emkay.ai)",
+  "license": "Apache-2.0",
+  "eyes": {
+    "style": "lens",
+    "expressive": true
+  },
+  "mouth": {
+    "style": "outline",
+    "stroke": 21,
+    "lift": 13
+  },
+  "layout": {
+    "full": {
+      "eyes": [
+        {
+          "x": 127.5,
+          "y": 252.5,
+          "r": 87.193
+        },
+        {
+          "x": 352.5,
+          "y": 252.5,
+          "r": 87.193
+        }
+      ],
+      "mouth": {
+        "x": 240,
+        "y": 461.25,
+        "w": 312.5
+      }
+    }
+  },
+  "box": {
+    "x": 0,
+    "y": 130,
+    "w": 480,
+    "h": 470
+  },
+  "badge": {
+    "shape": "rounded",
+    "centre": [
+      240,
+      310
+    ],
+    "radius": 320.0,
+    "corner": 120.0
+  }
+}

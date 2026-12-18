@@ -4,6 +4,9 @@
     ovos-gui-tui --host 192.168.1.50      another OVOS
     ovos-gui-tui --face mark1             the Mark 1 face
     ovos-gui-tui --demo                   recorded frames, no OVOS needed
+
+Unless --no-core, it also opens OVOS' core bus on the same host, so space starts listening and Enter lets you
+type to OVOS (core.py); everything else is GUI-1.
 """
 import argparse
 import asyncio
@@ -11,11 +14,13 @@ import os
 import select
 import signal
 import sys
+from urllib.parse import urlparse
 
 from . import __version__
 from .app import App
 from .client import websocket_link
-from .faces import FACES
+from .core import CoreLink
+from .faces import FACES, PackError, load
 from .protocol import DEFAULT_SESSION, PATH, PORT
 from .replay import recording, replay_link
 from .screen import Screen, truecolor
@@ -51,7 +56,11 @@ def main(argv=None) -> None:
     ap.add_argument("--port", type=int, default=PORT, help=f"the adapter's port (default {PORT})")
     ap.add_argument("--url", help=f"the adapter's whole address instead (default ws://HOST:PORT{PATH})")
     ap.add_argument("--session", default=DEFAULT_SESSION, help="the session to show (default 'default')")
-    ap.add_argument("--face", default="emkay", choices=sorted(FACES), help="the face (default emkay)")
+    ap.add_argument("--core", metavar="URL",
+                    help="OVOS' core bus, to talk (space) and type (Enter) to it (default ws://HOST:8181/core)")
+    ap.add_argument("--no-core", action="store_true", help="don't use the core bus: only show")
+    ap.add_argument("--face", default="emkay",
+                    help=f"the face: {', '.join(FACES)} (default emkay), or a face pack's .json file")
     ap.add_argument("--demo", nargs="?", const="tour", metavar="RECORDING",
                     help="play recorded frames instead: tour (default), pages, expressions, or a .jsonl file")
     ap.add_argument("--colors", choices=("auto", "24bit", "256"), default="auto",
@@ -59,14 +68,22 @@ def main(argv=None) -> None:
     ap.add_argument("--version", action="version", version=f"ovos-gui-tui {__version__}")
     args = ap.parse_args(argv)
 
+    core = None
     if args.demo:
         connect, where = replay_link(recording(args.demo)), f"demo: {args.demo}"
     else:
         url = args.url or f"ws://{args.host}:{args.port}{PATH}"
         connect, where = websocket_link(url), url
+        if not args.no_core:
+            host = urlparse(url).hostname or args.host
+            core = CoreLink(args.core or f"ws://{host}:8181/core", args.session)
     colours = truecolor() if args.colors == "auto" else args.colors == "24bit"
 
-    app = App(connect, face=args.face, session_id=args.session, where=where, truecolor=colours)
+    try:
+        load(args.face)
+    except (PackError, OSError, ValueError) as err:
+        ap.error(f"--face: {err}")
+    app = App(connect, face=args.face, session_id=args.session, where=where, truecolor=colours, core=core)
     # Ctrl-C quits, also when started from something that ignores it (a background job does)
     signal.signal(signal.SIGINT, signal.default_int_handler)
     read, restore = keys_from(sys.stdin) if sys.stdin.isatty() else (None, lambda: None)
