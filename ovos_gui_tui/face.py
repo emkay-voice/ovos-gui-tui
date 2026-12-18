@@ -100,6 +100,7 @@ class FaceModel:
         self.expression = None          # (name, until or None)
         self.listener_asleep = False
         self.dark = False
+        self.night = False              # bedtime, as the screen's settings say (app.py)
         self.gaze = None                # (look, until or None) from a face cue
         self.gesture = None             # (pose changes, until) from a face cue
         self.next_blink = now + random.uniform(2.5, 6.0)
@@ -178,7 +179,7 @@ class FaceModel:
         t = now - self.started
         if self.expression and self.expression[1] is not None and now >= self.expression[1]:
             self.expression = None
-        asleep = self.listener_asleep or (self.dark and self.mode == "rest" and not self.expression)
+        asleep = self.listener_asleep or ((self.dark or self.night) and self.mode == "rest" and not self.expression)
         if asleep:
             return Pose(lid=1.0, asleep=True, phase=int(t * 2))
 

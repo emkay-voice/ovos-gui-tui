@@ -32,6 +32,7 @@ from .screen import DIM, RESET, fit, width_of
 from .state import GuiState
 from .status import role_of
 from .text import Span, line_width, render, wrap
+from . import settings as screen
 
 FPS = 15
 LINGER = 8.0            # what was said stays this long after it has been said
@@ -43,10 +44,15 @@ SIDE_MIN_COLS = 90      # … when it also has room for both
 
 
 class App:
-    def __init__(self, connect, face: str = "emkay", session_id: str = p.DEFAULT_SESSION,
-                 where: str = "", clock=time.monotonic, truecolor: bool = True, core=None):
+    def __init__(self, connect, face: str = None, session_id: str = p.DEFAULT_SESSION,
+                 where: str = "", clock=time.monotonic, truecolor: bool = True, core=None,
+                 settings: dict = None, save=lambda settings: None, local=time.localtime):
         self.clock = clock
+        self.local = local              # the time of day, for bedtime
         self.core = core                # a CoreLink (core.py) for talking and typing, or None
+        # the screen's own settings (settings.py): kept with `save`, asked and changed from the control panel
+        self.settings, self.save_settings = {**screen.DEFAULTS, **(settings or {})}, save
+        face = face or self.settings["face"]
         self.where = where
         self.truecolor = truecolor
         self.state = GuiState()
@@ -68,6 +74,25 @@ class App:
         self.drawn = None
         self.face_rows = []
         self.done = asyncio.Event()
+        self.last_active = clock()      # when something last happened: the face sleeps at bedtime after a while
+        if core:
+            core.handlers[screen.PREFIX + "get"] = lambda data: self.screen_settings()
+            core.handlers[screen.PREFIX + "set"] = self.change_settings
+
+    # ---- the screen's own settings (the control panel's Screen page) -------------
+
+    def screen_settings(self) -> dict:
+        names = list(FACES) if self.face_name in FACES else [self.face_name, *FACES]
+        faces = [{"value": n, "label": load(n).title} for n in names]
+        return {**self.settings, "face": self.face_name, "faces": faces}
+
+    def change_settings(self, data: dict) -> dict:
+        changes = screen.take(data, [f["value"] for f in self.screen_settings()["faces"]])
+        if "face" in changes and changes["face"] != self.face_name:
+            self.face_name, self.face = changes["face"], load(changes["face"])
+        self.settings.update(changes)
+        self.save_settings(self.settings)
+        return self.screen_settings()
 
     # ---- from the client ------------------------------------------------------
 
@@ -81,6 +106,8 @@ class App:
 
     def on_frame(self, frame) -> None:
         self.state.apply(frame)
+        if not isinstance(frame, p.Status) or role_of(frame.event_name):
+            self.last_active = self.clock()
         if isinstance(frame, p.Error):
             self.fault = f"the adapter said: {frame.reason}"
         if not isinstance(frame, p.Status):
@@ -133,6 +160,7 @@ class App:
         return bool(self.core and self.core.up and self.question and self.caption)
 
     def key(self, name: str) -> None:
+        self.last_active = self.clock()
         page, ns = self.page, self.state.current
         if name == "ctrl-c":
             self.done.set()
@@ -167,8 +195,7 @@ class App:
             self.notice, self.notice_until = "→ listening", self.clock() + 2.5
         elif name in ("f", "F"):
             names = list(FACES) if self.face_name in FACES else [self.face_name, *FACES]
-            self.face_name = names[(names.index(self.face_name) + 1) % len(names)]
-            self.face = load(self.face_name)
+            self.change_settings({"face": names[(names.index(self.face_name) + 1) % len(names)]})
         elif page and page.choices and name in ("up", "down", "tab", "backtab", "left", "right"):
             if name in ("left", "right") and not page.side_by_side:
                 self.turn(-1 if name == "left" else 1)
@@ -205,6 +232,10 @@ class App:
         ns = self.state.current
         width = max(10, min(right - 4, PAGE_WIDTH))
         self.page = render_page(ns.template, ns.data, width, now) if ns else None
+        # bedtime: the face sleeps at night once nothing has happened for a while and nothing is on the screen
+        t, s = self.local(), self.settings
+        self.face_model.night = bool(s["sleep"] and not self.page and now - self.last_active >= screen.SLEEP_AFTER
+                                     and screen.in_bedtime(t.tm_hour, t.tm_min, s["sleep_from"], s["sleep_to"]))
         key = (ns.skill_id, ns.template, id(ns.data)) if ns and self.page else None
         if key != self.page_key:                      # a new page: nothing chosen or typed on it yet
             self.page_key, self.selected, self.typed = key, 0, ""
@@ -212,7 +243,8 @@ class App:
         typing = self.reply_lines(cols) if self.reply is not None else []
         room = rows - 1 - len(typing)
         if not self.page:
-            bubble = self.bubble(self.caption, width, cols, now) if self.caption else []
+            shown = self.caption and (self.settings["speech"] or self.question)   # speech bubbles off: questions only
+            bubble = self.bubble(self.caption, width, cols, now) if shown else []
             out = self.face_lines(cols, max(3, room - len(bubble)), now) + bubble
         else:
             body = self.page_body(ns, width)

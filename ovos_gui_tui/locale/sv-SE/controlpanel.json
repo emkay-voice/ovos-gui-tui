@@ -1,0 +1,10 @@
+{
+ "screen.title": "Skärm",
+ "screen.intro": "Hur skärmen ser ut: ansiktet, pratbubblor, skärmsläckare och när den sover.",
+ "screen.face": "Ansikte",
+ "screen.speech": "Pratbubblor: visa det som sägs",
+ "screen.savers": "Skärmsläckare fyller hela skärmen",
+ "screen.sleep": "Sov på natten (när inget händer på 10 minuter)",
+ "screen.from": "Från",
+ "screen.to": "Till"
+}

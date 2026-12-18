@@ -1,0 +1,10 @@
+{
+ "screen.title": "Bildschirm",
+ "screen.intro": "Wie der Bildschirm aussieht: das Gesicht, Sprechblasen, Bildschirmschoner und wann er schläft.",
+ "screen.face": "Gesicht",
+ "screen.speech": "Sprechblasen: zeigen, was gesagt wird",
+ "screen.savers": "Bildschirmschoner füllen den ganzen Bildschirm",
+ "screen.sleep": "Nachts schlafen (wenn 10 Minuten nichts passiert)",
+ "screen.from": "Von",
+ "screen.to": "Bis"
+}

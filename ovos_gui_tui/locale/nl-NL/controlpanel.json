@@ -1,0 +1,10 @@
+{
+ "screen.title": "Scherm",
+ "screen.intro": "Hoe het scherm eruitziet: het gezicht, tekstballonnen, schermbeveiligers en wanneer het slaapt.",
+ "screen.face": "Gezicht",
+ "screen.speech": "Tekstballonnen: laat zien wat er gezegd wordt",
+ "screen.savers": "Schermbeveiligingen vullen het hele scherm",
+ "screen.sleep": "'s Nachts slapen (als er 10 minuten niets gebeurt)",
+ "screen.from": "Van",
+ "screen.to": "Tot"
+}

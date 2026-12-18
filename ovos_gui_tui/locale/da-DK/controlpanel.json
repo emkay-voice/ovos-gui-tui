@@ -1,0 +1,10 @@
+{
+ "screen.title": "Skærm",
+ "screen.intro": "Hvordan skærmen ser ud: ansigtet, talebobler, pauseskærme og hvornår den sover.",
+ "screen.face": "Ansigt",
+ "screen.speech": "Talebobler: vis det, der bliver sagt",
+ "screen.savers": "Pauseskærme fylder hele skærmen",
+ "screen.sleep": "Sov om natten (når der ikke sker noget i 10 minutter)",
+ "screen.from": "Fra",
+ "screen.to": "Til"
+}

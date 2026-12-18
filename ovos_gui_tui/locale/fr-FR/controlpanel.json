@@ -1,0 +1,10 @@
+{
+ "screen.title": "Écran",
+ "screen.intro": "L'apparence de l'écran : son visage, les bulles, les économiseurs d'écran et quand il dort.",
+ "screen.face": "Visage",
+ "screen.speech": "Bulles : afficher ce qui est dit",
+ "screen.savers": "Les économiseurs d'écran remplissent l'écran",
+ "screen.sleep": "Dormir la nuit (après 10 minutes sans rien)",
+ "screen.from": "De",
+ "screen.to": "À"
+}

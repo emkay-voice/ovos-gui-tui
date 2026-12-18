@@ -1,4 +1,5 @@
-"""The core bus, for the two things GUI-1 can't do: start listening, and say something by typing.
+"""The core bus, for what GUI-1 can't do: start listening, say something by typing, and answer the
+control panel's questions about the screen's own settings (settings.py).
 
 GUI-1 carries what the screen shows and the answers to its pages. Starting the
 microphone and sending an utterance are messages on OVOS' core bus
@@ -7,8 +8,9 @@ microphone and sending an utterance are messages on OVOS' core bus
     {"type": "mycroft.mic.listen", "data": {}, "context": {…}}
     {"type": "recognizer_loop:utterance", "data": {"utterances": ["what time is it"]}, "context": {…}}
 
-The link only sends; what comes from the bus is read and dropped, so it never
-piles up. It tries again every few seconds while it is down.
+Of what comes from the bus it only answers the topics it has a handler for (the
+screen settings); the rest is read and dropped, so it never piles up. It tries
+again every few seconds while it is down.
 """
 import asyncio
 import json
@@ -30,6 +32,8 @@ class CoreLink:
         self.url, self.session_id = url, session_id
         self.on_status = on_status or (lambda up: None)
         self.socket = None
+        # topic -> handler(data): the data of the answer (sent as <topic>.response), or None for no answer
+        self.handlers = {}
 
     @property
     def up(self) -> bool:
@@ -42,14 +46,27 @@ class CoreLink:
                 async with websockets.connect(self.url, max_size=None) as socket:
                     self.socket = socket
                     self.on_status(True)
-                    async for _ in socket:     # read and drop: this link only sends
-                        pass
+                    async for text in socket:
+                        await self.receive(text)
             except (OSError, asyncio.TimeoutError, websockets.WebSocketException):
                 pass
             if self.socket is not None:
                 self.socket = None
                 self.on_status(False)
             await asyncio.sleep(RETRY)
+
+    async def receive(self, text) -> None:
+        """A message from the bus: answered when there is a handler for its topic, else dropped."""
+        try:
+            msg = json.loads(text)
+            handler = self.handlers.get(msg.get("type"))
+        except (ValueError, AttributeError):
+            return
+        if handler:
+            answer = handler(msg.get("data") or {})
+            if answer is not None and self.socket:
+                reply = {"type": msg["type"] + ".response", "data": answer, "context": msg.get("context") or {}}
+                await self.socket.send(json.dumps(reply))
 
     async def send(self, kind: str, data: dict) -> bool:
         if not self.socket:

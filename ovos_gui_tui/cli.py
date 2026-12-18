@@ -20,6 +20,7 @@ from . import __version__
 from .app import App
 from .client import websocket_link
 from .core import CoreLink
+from . import settings
 from .faces import FACES, PackError, load
 from .protocol import DEFAULT_SESSION, PATH, PORT
 from .replay import recording, replay_link
@@ -59,8 +60,9 @@ def main(argv=None) -> None:
     ap.add_argument("--core", metavar="URL",
                     help="OVOS' core bus, to talk (space) and type (Enter) to it (default ws://HOST:8181/core)")
     ap.add_argument("--no-core", action="store_true", help="don't use the core bus: only show")
-    ap.add_argument("--face", default="emkay",
-                    help=f"the face: {', '.join(FACES)} (default emkay), or a face pack's .json file")
+    ap.add_argument("--face",
+                    help=f"the face: {', '.join(FACES)}, or a face pack's .json file (default: the one chosen last, "
+                         "on the control panel's Screen page or with f; emkay at first)")
     ap.add_argument("--demo", nargs="?", const="tour", metavar="RECORDING",
                     help="play recorded frames instead: tour (default), pages, expressions, or a .jsonl file")
     ap.add_argument("--colors", choices=("auto", "24bit", "256"), default="auto",
@@ -79,11 +81,15 @@ def main(argv=None) -> None:
             core = CoreLink(args.core or f"ws://{host}:8181/core", args.session)
     colours = truecolor() if args.colors == "auto" else args.colors == "24bit"
 
+    saved = settings.load()
     try:
-        load(args.face)
+        load(args.face or saved["face"])
     except (PackError, OSError, ValueError) as err:
-        ap.error(f"--face: {err}")
-    app = App(connect, face=args.face, session_id=args.session, where=where, truecolor=colours, core=core)
+        if args.face:
+            ap.error(f"--face: {err}")
+        saved["face"] = settings.DEFAULTS["face"]   # a saved face pack that is gone: Emkay's again
+    app = App(connect, face=args.face, session_id=args.session, where=where, truecolor=colours, core=core,
+              settings=saved, save=settings.save)
     # Ctrl-C quits, also when started from something that ignores it (a background job does)
     signal.signal(signal.SIGINT, signal.default_int_handler)
     read, restore = keys_from(sys.stdin) if sys.stdin.isatty() else (None, lambda: None)

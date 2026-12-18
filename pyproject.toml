@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovos-gui-tui"
-version = "0.1.0a4"
+version = "0.1.0a5"
 description = "An OpenVoiceOS GUI-1 screen in a terminal: the face, drawn in half blocks, that listens, thinks and talks. Made for Emkay, works on any OpenVoiceOS."
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -41,5 +41,5 @@ Icon = "https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/icon.png
 packages = ["ovos_gui_tui", "ovos_gui_tui.faces"]
 
 [tool.setuptools.package-data]
-ovos_gui_tui = ["demo/*.jsonl"]
+ovos_gui_tui = ["demo/*.jsonl", "controlpanel.json", "controlpanel.svg", "locale/*/controlpanel.json"]
 "ovos_gui_tui.faces" = ["packs/*.json"]

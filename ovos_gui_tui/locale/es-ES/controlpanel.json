@@ -1,0 +1,10 @@
+{
+ "screen.title": "Pantalla",
+ "screen.intro": "Cómo se ve la pantalla: su cara, los bocadillos, los salvapantallas y cuándo duerme.",
+ "screen.face": "Cara",
+ "screen.speech": "Bocadillos: mostrar lo que se dice",
+ "screen.savers": "Los salvapantallas ocupan toda la pantalla",
+ "screen.sleep": "Dormir de noche (si no pasa nada en 10 minutos)",
+ "screen.from": "Desde",
+ "screen.to": "Hasta"
+}

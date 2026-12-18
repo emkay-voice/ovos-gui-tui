@@ -1,0 +1,66 @@
+{
+ "controlpanel": 1,
+ "id": "screen",
+ "title": "screen.title",
+ "group": "screen",
+ "order": 10,
+ "icon": "controlpanel.svg",
+ "bus": "ovos.screen.settings.",
+ "blocks": [
+  {
+   "type": "text",
+   "text": "screen.intro"
+  },
+  {
+   "type": "form",
+   "query": "ovos.screen.settings.get",
+   "save": {
+    "send": "ovos.screen.settings.set"
+   },
+   "fields": [
+    {
+     "name": "face",
+     "label": "screen.face",
+     "type": "select",
+     "options_from": {
+      "query": "ovos.screen.settings.get",
+      "items": "faces",
+      "value": "value",
+      "label": "label"
+     }
+    },
+    {
+     "name": "speech",
+     "label": "screen.speech",
+     "type": "checkbox"
+    },
+    {
+     "name": "savers",
+     "label": "screen.savers",
+     "type": "checkbox"
+    },
+    {
+     "name": "sleep",
+     "label": "screen.sleep",
+     "type": "checkbox"
+    },
+    {
+     "name": "sleep_from",
+     "label": "screen.from",
+     "type": "time",
+     "show_when": {
+      "sleep": true
+     }
+    },
+    {
+     "name": "sleep_to",
+     "label": "screen.to",
+     "type": "time",
+     "show_when": {
+      "sleep": true
+     }
+    }
+   ]
+  }
+ ]
+}
