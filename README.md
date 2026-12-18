@@ -1,7 +1,5 @@
 # <img src='https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/icon.png' card_color='#000000' width='50' height='50' style='vertical-align:bottom'/> ovos-gui-tui
 
-> **Alpha** – it may still change. Versions are `0.1.0a1`, `0.1.0a2` … until it settles; then `0.1.0`.
-
 OpenVoiceOS' screen in a terminal: the face, drawn in half blocks, that listens, thinks, talks with the visemes,
 blinks, laughs and is sad when nothing could answer. What it says comes in a speech bubble, word by word. Skills'
 pages are shown as text – markdown, lists, tables, the weather, a timer, the player – and a question can be answered
@@ -118,6 +116,11 @@ same way, and a screen with no keyboard from the panel on a phone. The page asks
 [docs/SCREEN.md](https://github.com/emkay-voice/ovos-gui-tui/blob/main/docs/SCREEN.md) describes the contract.
 
 ## GUI-1, as this client speaks it
+
+**[docs/HOW-IT-WORKS.md](https://github.com/emkay-voice/ovos-gui-tui/blob/main/docs/HOW-IT-WORKS.md)** walks
+through it as a guide to writing a GUI-1 client of your own: connecting, the frames and the state they build, the
+status topics, a face whose timing is apart from its drawing, pages from templates, answering back, and testing
+with recordings – with the smallest working client to start from.
 
 Each part of the protocol is one small file in `ovos_gui_tui/`:
 
