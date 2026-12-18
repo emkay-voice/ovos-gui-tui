@@ -1,0 +1,28 @@
+{"_note": "skills' pages as text: markdown, a recipe with three pages, the weather, a timer, the player, a question over a page, and the answers (confirm, select, input)"}
+{"type": "template", "skill_id": "ovos-skill-shopping.example", "template": "SYSTEM_text", "data": {"title": "Shopping", "format": "markdown", "text": "## For the weekend\n\n- **Milk** and bread\n- Apples ×6\n- *Something* for the kids\n\n| Day | °C |\n| --- | ---: |\n| Sat | 4 |\n| Sun | 6 |"}}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "Here is your shopping list for the weekend."}}
+{"type": "pause", "ms": 2500}
+{"type": "template", "skill_id": "ovos-skill-recipe-helper.emkay-voice", "template": "SYSTEM_text", "data": {"title": "Pancakes", "text": "Step 2 of 3: Whisk the eggs and milk together, then stir in the flour a little at a time."}, "index": 1, "page_count": 3}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "Whisk the eggs and milk together, then stir in the flour a little at a time."}}
+{"type": "pause", "ms": 1500}
+{"type": "template", "skill_id": "ovos-skill-weather.openvoiceos", "template": "SYSTEM_weather", "data": {"location": "Copenhagen", "current_temp": 4, "condition": "Light rain", "min_temp": 2, "max_temp": 6}}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "It's four degrees and raining lightly in Copenhagen."}}
+{"type": "pause", "ms": 2500}
+{"type": "template", "skill_id": "ovos-skill-timer.openvoiceos", "template": "SYSTEM_timer", "data": {"label": "Eggs", "end_time": 540}}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "A timer for the eggs. Nine minutes."}}
+{"type": "pause", "ms": 2500}
+{"type": "template", "skill_id": "ovos.common_play", "template": "OVOSSyncPlayer", "data": {"title": "Kringsat af fjender", "artist": "Povl Dissing", "status": "Playing", "length": 185000, "position": 61000, "playlist": [{"title": "Svantes lykkelige dag"}, {"title": "Kringsat af fjender"}, {"title": "Nu går den på Dagmar"}, {"title": "Jeg har en drøm"}]}}
+{"type": "pause", "ms": 2500}
+{"type": "template", "skill_id": "ovos-skill-math-teacher.emkay-voice", "template": "SYSTEM_text", "data": {"title": "Fractions", "text": "A pizza is cut into 8 pieces.\n3 of the pieces are coloured.\n\n🟧🟧🟧⬜⬜⬜⬜⬜"}}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "How many pieces are coloured?", "expect_response": true}}
+{"type": "pause", "ms": 4000}
+{"type": "template", "skill_id": "ovos-skill-gui1-demo.oscillatelabs", "template": "SYSTEM_confirm", "data": {"question": "Turn off the kitchen lights?", "yes_label": "Turn off", "no_label": "Leave on"}}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "Turn off the kitchen lights?", "expect_response": true}}
+{"type": "pause", "ms": 3000}
+{"type": "template", "skill_id": "ovos-skill-gui1-demo.oscillatelabs", "template": "SYSTEM_select", "data": {"prompt": "Which colour?", "items": [{"label": "Blue", "value": "blue"}, {"label": "Green", "value": "green"}, {"label": "Number three", "value": 3}]}}
+{"type": "pause", "ms": 3000}
+{"type": "template", "skill_id": "ovos-skill-gui1-demo.oscillatelabs", "template": "SYSTEM_input", "data": {"prompt": "What should I call you?", "placeholder": "Your name"}}
+{"type": "pause", "ms": 5000}
+{"type": "idle"}
+{"type": "status", "event_name": "ovos.utterance.speak", "data": {"utterance": "That was the tour of the pages."}}
+{"type": "pause", "ms": 3000}

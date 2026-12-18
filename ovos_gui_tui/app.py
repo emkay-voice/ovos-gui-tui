@@ -1,15 +1,22 @@
-"""Ties it together: frames in from the client, the face and the words out to the terminal.
+"""Ties it together: frames in from the client, the face and the words out to the terminal, keys back.
 
-    ┌──────────────────────────────┐
-    │                              │
-    │      the face (pixels)       │   faces/, drawn from face.py's Pose
-    │                              │
-    │  a skill's page, as words    │   state.py: the namespace on screen
-    │   what is said (caption)     │   the last ovos.utterance.speak
-    │ ● connected · skill:template │   status line
-    └──────────────────────────────┘
+With nothing on screen but the face:     With a skill's page:
+
+    ┌──────────────────────────────┐      ┌──────────────────────────────┐
+    │                              │      │          (the face)          │
+    │      the face (pixels)       │      │            ‹ 1/3 ›           │
+    │                              │      │   the page, as text          │
+    │   ╭──────╯ ╰──────────╮      │      │   [ Yes ]  [ No ]            │
+    │   │ what is said …    │      │      │   ╭─╯ ╰─ a spoken question ╮ │
+    │   ╰───────────────────╯      │      │   ╰──────────────────────╯   │
+    │ ● connected        Emkay     │      │ ● connected   skill · page   │
+    └──────────────────────────────┘      └──────────────────────────────┘
+
+What is said comes word by word, as fast as it is spoken. Over a page only a
+question is shown (``expect_response``), and only when the page doesn't say it already.
 """
 import asyncio
+import math
 import time
 
 from . import __version__
@@ -18,13 +25,18 @@ from .canvas import Canvas
 from .client import Gui1Client
 from .face import FaceModel
 from .faces import FACES, Place
-from .screen import BOLD, DIM, RESET, centre, fit, wrap
-from .state import GuiState, page_lines
+from .keys import parse
+from .pages import render_page
+from .screen import DIM, RESET, fit, width_of
+from .state import GuiState
 from .status import role_of
+from .text import Span, line_width, render, wrap
 
 FPS = 15
-LINGER = 8.0        # what was said stays this long after it has been said
-QUIT_KEYS = ("q", "Q", "\x1b")
+LINGER = 8.0            # what was said stays this long after it has been said
+WORDS_PER_SECOND = 2.6  # how fast words come when no visemes say how long the line takes
+PAGE_WIDTH = 76         # a page is never wider than this, so lines stay easy to read
+BUBBLE_LINES = 4        # at most this many lines in a speech bubble; the newest words win
 
 
 class App:
@@ -37,11 +49,18 @@ class App:
         self.face_model = FaceModel(clock())
         self.face_name = face
         self.face = FACES[face]()
+        # what is being said: the words, a question or not, and when and how fast they are revealed
         self.caption, self.question, self.caption_until = "", False, None
+        self.asked_on = None
+        self.reveal = (clock(), 0.0)
+        # the page on screen and what the user is doing on it
+        self.page, self.page_key, self.selected, self.typed = None, None, 0, ""
+        self.notice, self.notice_until = "", 0.0
+        self.last_sent = None
         self.connected, self.fault = False, ""
         self.client = Gui1Client(connect, self.on_frame, session_id, f"ovos-gui-tui/{__version__}",
                                  on_status=self.on_status, on_fault=self.on_fault)
-        self.drawn = None           # (pose, size, face) of the face rows in `face_rows`
+        self.drawn = None
         self.face_rows = []
         self.done = asyncio.Event()
 
@@ -69,20 +88,72 @@ class App:
         if role == "said":
             self.caption = str(frame.data.get("utterance", "")).strip()
             self.question = frame.data.get("expect_response") is True
-            self.caption_until = now + LINGER + len(self.caption) / 15   # in case no audio says when it ends
+            ns = self.state.current
+            self.asked_on = (ns.skill_id, ns.template) if ns else None   # a question belongs to the page it was asked on
+            self.reveal = (now, len(self.caption.split()) / WORDS_PER_SECOND)
+            self.caption_until = now + LINGER + self.reveal[1]   # in case no audio says when it ends
+        elif role == "visemes":
+            ends = [v[1] for v in frame.data.get("visemes") or [] if isinstance(v, (list, tuple)) and len(v) == 2]
+            if ends:
+                self.reveal = (now, float(max(ends)))
         elif role == "speak_start":
+            self.reveal = (now, self.reveal[1])
             self.caption_until = None
         elif role == "speak_end":
             self.caption_until = now + LINGER
-        elif role in ("listen_start", "stopped"):
+        elif role in ("listen_start", "think_start", "stopped"):   # something new is asked: the old answer goes
             self.caption, self.caption_until = "", None
 
-    # ---- to the terminal ---------------------------------------------------------
+    # ---- what the user does ------------------------------------------------------
 
-    def next_face(self) -> None:
-        names = list(FACES)
-        self.face_name = names[(names.index(self.face_name) + 1) % len(names)]
-        self.face = FACES[self.face_name]()
+    def send(self, frame: dict, notice: str) -> None:
+        """A frame back to the adapter, and a word in the status line that it went."""
+        self.last_sent = frame
+        self.notice, self.notice_until = notice, self.clock() + 2.5
+        try:
+            asyncio.get_running_loop().create_task(self.client.send(frame))
+        except RuntimeError:  # no loop running (a test): it is only recorded
+            pass
+
+    def key(self, name: str) -> None:
+        page, ns = self.page, self.state.current
+        if name == "ctrl-c":
+            self.done.set()
+        elif page and page.field:                      # typing in a field: letters are letters
+            if name == "enter":
+                self.send(p.interaction_frame(ns.skill_id, "input", {"text": self.typed}), "→ sent")
+                self.typed = ""
+            elif name == "backspace":
+                self.typed = self.typed[:-1]
+            elif name == "escape":
+                self.typed = ""
+            elif len(name) == 1:
+                self.typed += name
+        elif name in ("q", "Q", "escape"):
+            self.done.set()
+        elif name in ("f", "F"):
+            names = list(FACES)
+            self.face_name = names[(names.index(self.face_name) + 1) % len(names)]
+            self.face = FACES[self.face_name]()
+        elif page and page.choices and name in ("up", "down", "tab", "backtab", "left", "right"):
+            if name in ("left", "right") and not page.side_by_side:
+                self.turn(-1 if name == "left" else 1)
+            else:
+                step = -1 if name in ("up", "backtab", "left") else 1
+                self.selected = (self.selected + step) % len(page.choices)
+        elif name in ("left", "right", "pageup", "pagedown"):
+            self.turn(-1 if name in ("left", "pageup") else 1)
+        elif name == "enter" and page and page.choices:
+            choice = page.choices[self.selected % len(page.choices)]
+            self.send(p.interaction_frame(ns.skill_id, choice.event, choice.data), f"→ {choice.label}")
+
+    def turn(self, step: int) -> None:
+        """To the page before or after, when the skill has more than one: a ``focus`` frame, as a swipe sends."""
+        ns = self.state.current
+        if ns and ns.entry and ns.entry.count > 1 and 0 <= ns.entry.index + step < ns.entry.count:
+            self.send(p.focus_frame(ns.skill_id, ns.entry.index + step), f"page {ns.entry.index + step + 1}")
+
+    # ---- to the terminal ---------------------------------------------------------
 
     def lines(self, cols: int, rows: int) -> list:
         """The whole screen as ``rows`` terminal lines."""
@@ -91,19 +162,82 @@ class App:
             self.caption, self.caption_until = "", None
 
         ns = self.state.current
-        page = page_lines(ns) if ns else []
-        page_text = [line for text in page for line in wrap(text, cols - 4)][: max(0, rows // 2 - 1)]
-        caption = wrap(("? " if self.question else "") + self.caption, cols - 4)[:2] if self.caption else []
-        face_height = max(3, rows - 1 - len(caption) - (len(page_text) + 1 if page_text else 0))
+        width = max(10, min(cols - 4, PAGE_WIDTH))
+        self.page = render_page(ns.template, ns.data, width, now) if ns else None
+        key = (ns.skill_id, ns.template, id(ns.data)) if ns and self.page else None
+        if key != self.page_key:                      # a new page: nothing chosen or typed on it yet
+            self.page_key, self.selected, self.typed = key, 0, ""
 
-        out = self.face_lines(cols, face_height, now)
-        if page_text:
-            out.append("")
-            out += [centre(line, cols, BOLD if i == 0 else "") for i, line in enumerate(page_text)]
-        out += [centre(line, cols, "\x1b[38;2;245;245;245m" if self.truecolor else "") for line in caption]
-        out = out[: rows - 1]
-        out += [""] * (rows - 1 - len(out))
-        out.append(self.status_line(cols, ns))
+        room = rows - 1
+        if self.page:
+            body = self.page_body(ns, width)
+            asked = (self.question and self.caption and self.asked_on == (ns.skill_id, ns.template)
+                     and self.caption.lower() not in self.page.says.lower())
+            bubble = self.bubble(self.caption, width, cols, now, accent=True) if asked else []
+            face_height = max(4, min(rows // 3 + 2, room - len(body) - len(bubble) - 1))
+            out = self.face_lines(cols, face_height, now)
+            left = max(0, (cols - min(width, max([line_width(b) for b in body] + [1]))) // 2)
+            space = room - len(out) - len(bubble)
+            shown = body if len(body) <= space else body[:max(0, space - 1)] + [[Span("…", "dim")]]
+            out += [render(line, cols, left, self.truecolor) for line in shown]
+            out += [""] * (room - len(out) - len(bubble)) + bubble
+        else:
+            bubble = self.bubble(self.caption, width, cols, now) if self.caption else []
+            out = self.face_lines(cols, max(3, room - len(bubble)), now) + bubble
+        out = out[:room] + [""] * (room - len(out))
+        out.append(self.status_line(cols, ns, now))
+        return out
+
+    def page_body(self, ns, width: int) -> list:
+        """The page's lines, with the pager, the answers to choose from and the field to type in."""
+        page, body = self.page, []
+        if ns.entry and ns.entry.count > 1:
+            body += [[Span(f"‹ {ns.entry.index + 1} / {ns.entry.count} ›", "dim"), Span("   ← → turns the page", "dim")], []]
+        body += page.lines
+        if page.choices:
+            body.append([])
+            if page.side_by_side:
+                row = []
+                for n, choice in enumerate(page.choices):
+                    row += [Span("  ")] if row else []
+                    row.append(Span(f"[ {choice.label} ]", "reverse bold" if n == self.selected else "bold"))
+                body.append(row)
+                body.append([Span("← → choose · Enter answers", "dim")])
+            else:
+                for n, choice in enumerate(page.choices):
+                    mark = "›" if n == self.selected else " "
+                    body += wrap([Span(choice.label, "reverse" if n == self.selected else "")], width,
+                                 first=f"{mark} ", rest="  ", style="accent")
+                body.append([Span("↑ ↓ choose · Enter answers", "dim")])
+        if page.field:
+            f = page.field
+            body += wrap([Span(f.prompt, "bold")], width) + [[]]
+            shown = "•" * len(self.typed) if f.secret else self.typed
+            box = max(12, min(width - 4, 50))
+            inside = [Span(fit(shown, box - 1)), Span("█", "accent")] if shown or not f.placeholder else \
+                [Span("█", "accent"), Span(fit(f.placeholder, box - 1), "dim")]
+            pad = box - sum(width_of(s.text) for s in inside)
+            body.append([Span("▏", "dim")] + inside + [Span(" " * max(0, pad)), Span("▕", "dim")])
+            body.append([Span("type · Enter sends · Esc clears", "dim")])
+        return body
+
+    def bubble(self, text: str, width: int, cols: int, now: float, accent: bool = False) -> list:
+        """A speech bubble from the face, the words shown as far as they have been said."""
+        words = text.split()
+        start, seconds = self.reveal
+        shown = len(words) if seconds <= 0 else max(1, math.ceil(len(words) * min(1.0, (now - start) / seconds)))
+        # the bubble is as big as the whole line will be, so it doesn't grow while the words come
+        inner = max([4] + [line_width(line) for line in wrap([Span(text)], width - 4)])
+        lines = wrap([Span(" ".join(words[:shown]))], inner)[-BUBBLE_LINES:]
+        edge = "accent" if accent else "dim"
+        left = max(0, (cols - inner - 4) // 2)
+        mid = (inner + 2) // 2
+        out = [render([Span("╭" + "─" * (mid - 1) + "╯ ╰" + "─" * (inner - mid) + "╮", edge)], cols, left, self.truecolor)]
+        for line in lines:
+            pad = inner - line_width(line)
+            out.append(render([Span("│ ", edge)] + [Span(s.text, "bold") for s in line] +
+                              [Span(" " * pad + " │", edge)], cols, left, self.truecolor))
+        out.append(render([Span("╰" + "─" * (inner + 2) + "╯", edge)], cols, left, self.truecolor))
         return out
 
     def face_lines(self, cols: int, height: int, now: float) -> list:
@@ -116,34 +250,33 @@ class App:
             self.face_rows, self.drawn = canvas.rows(self.truecolor), key
         return list(self.face_rows)
 
-    def status_line(self, cols: int, ns) -> str:
+    def status_line(self, cols: int, ns, now: float) -> str:
         if self.connected:
             left = f"● {self.where}"
         else:
             left = f"○ {self.where} – {self.fault or 'connecting…'}"
-        right = f"{ns.skill_id} · {ns.template}" if ns else f"{self.face.title}   f face  q quit"
-        room = cols - len(right) - 2
+        if now < self.notice_until:
+            right = self.notice
+        elif ns and self.page:
+            right = f"{ns.skill_id} · {ns.template}"
+        else:
+            right = f"{self.face.title}   f face  q quit"
+        room = cols - width_of(right) - 2
         if room < 10:
             return DIM + fit(left, cols) + RESET
         return DIM + fit(left, room).ljust(room) + "  " + right + RESET
 
     # ---- running -----------------------------------------------------------------
 
-    def key(self, ch: str) -> None:
-        if ch in QUIT_KEYS or ch == "\x03":
-            self.done.set()
-        elif ch in ("f", "F"):
-            self.next_face()
-
-    async def run(self, screen, keys=None) -> None:
+    async def run(self, screen, read=None) -> None:
         """Connects, and draws at up to FPS frames a second until a quit key."""
         client = asyncio.ensure_future(self.client.run())
         try:
             with screen:
                 while not self.done.is_set():
-                    if keys:
-                        for ch in keys():
-                            self.key(ch)
+                    if read:
+                        for name in parse(read()):
+                            self.key(name)
                     cols, rows = screen.measure()
                     screen.show(self.lines(cols, rows))
                     try:

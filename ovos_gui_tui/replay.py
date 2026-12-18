@@ -6,9 +6,11 @@ lines, one frame a line, the same files ovos-gui-web's demo plays. Two kinds of
 line are the recording's own, not GUI-1: ``{"_note": …}`` is skipped and
 ``{"type": "pause", "ms": 1500}`` waits. Recordings have no audio, so each spoken
 line gets a made-up audio start, visemes and audio end, as a real OVOS would send.
+A timer's ``end_time`` that is small (below 10^9) means seconds from when it is played.
 """
 import asyncio
 import json
+import time
 from importlib import resources
 
 from .protocol import PROTOCOL, VERSION
@@ -86,24 +88,36 @@ class ReplayLink:
 
     async def play(self) -> None:
         while True:
-            for frame in self.frames:
+            for n, frame in enumerate(self.frames):
                 kind = frame.get("type")
                 if kind == "welcome":
                     continue
                 if kind == "pause":
                     await self.sleep(max(0, float(frame.get("ms", 0))) / 1000)
                     continue
+                data = frame.get("data") or {}
+                if isinstance(data.get("end_time"), (int, float)) and data["end_time"] < 1e9:
+                    frame = {**frame, "data": {**data, "end_time": time.time() + data["end_time"]}}
                 self.emit(frame)
                 wait = self.step
                 if kind == "status" and frame.get("event_name") == "ovos.utterance.speak":
                     wait = await self.speak(str(frame.get("data", {}).get("utterance", "")))
-                elif kind == "template":
-                    wait = max(wait, self.hold)
+                elif kind == "template" and not self.said_next(n):
+                    wait = max(wait, self.hold)   # a page stays a while, unless what is said with it comes next
                 await self.sleep(wait)
             if not self.loop:
                 break
             await self.sleep(self.hold)
         await self.close()
+
+    def said_next(self, n: int) -> bool:
+        """Whether something is said right after frame ``n``, before any other page."""
+        for frame in self.frames[n + 1:]:
+            if frame.get("type") == "status" and frame.get("event_name") == "ovos.utterance.speak":
+                return True
+            if frame.get("type") in ("template", "pause", "idle"):
+                return False
+        return False
 
     async def sleep(self, seconds: float) -> None:
         """Waits, faster than real time when ``speed`` is above 1 (the tests)."""

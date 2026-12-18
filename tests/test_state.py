@@ -1,5 +1,5 @@
 from ovos_gui_tui import protocol as p
-from ovos_gui_tui.state import GuiState, Namespace, page_lines
+from ovos_gui_tui.state import GuiState
 
 D = "default"
 
@@ -33,7 +33,3 @@ def test_activate_deactivate_idle_snapshot():
     s.apply(p.Snapshot(D, [p.StackEntry("c", "z", {"n": 1})], {"gui.ambient.clock": {"t": 1}, "other": {}}))
     assert s.current.data == {"n": 1} and s.ambient == {"gui.ambient.clock": {"t": 1}}
 
-
-def test_a_page_as_words():
-    ns = Namespace("k", "SYSTEM_list", {"title": "Shopping", "items": [{"title": "milk"}, "eggs"], "image": "x.png"})
-    assert page_lines(ns) == ["Shopping", "• milk", "• eggs"]

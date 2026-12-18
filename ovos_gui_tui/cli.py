@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import os
 import select
+import signal
 import sys
 
 from . import __version__
@@ -52,7 +53,7 @@ def main(argv=None) -> None:
     ap.add_argument("--session", default=DEFAULT_SESSION, help="the session to show (default 'default')")
     ap.add_argument("--face", default="emkay", choices=sorted(FACES), help="the face (default emkay)")
     ap.add_argument("--demo", nargs="?", const="tour", metavar="RECORDING",
-                    help="play recorded frames instead: tour (default), expressions, or a .jsonl file")
+                    help="play recorded frames instead: tour (default), pages, expressions, or a .jsonl file")
     ap.add_argument("--colors", choices=("auto", "24bit", "256"), default="auto",
                     help="24-bit colour or xterm's 256 (default: what the terminal says)")
     ap.add_argument("--version", action="version", version=f"ovos-gui-tui {__version__}")
@@ -66,6 +67,8 @@ def main(argv=None) -> None:
     colours = truecolor() if args.colors == "auto" else args.colors == "24bit"
 
     app = App(connect, face=args.face, session_id=args.session, where=where, truecolor=colours)
+    # Ctrl-C quits, also when started from something that ignores it (a background job does)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     read, restore = keys_from(sys.stdin) if sys.stdin.isatty() else (None, lambda: None)
     try:
         asyncio.run(app.run(Screen(), read))

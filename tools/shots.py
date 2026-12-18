@@ -2,7 +2,7 @@
 pyte plays the terminal, and each cell is painted as it would look.
 
     pip install -e ".[docs]"
-    python tools/shots.py            writes docs/screens.png
+    python tools/shots.py            writes docs/screens.png and docs/pages.png
 """
 import fcntl
 import os
@@ -23,14 +23,27 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 
 # (arguments, seconds into the demo) for each picture, in rows of three
 SHOTS = [
-    (["--demo"], 0.8),                           # talking, what is said under the face
+    (["--demo"], 4.5),                           # talking, what it says in a speech bubble
     (["--demo"], 11.0),                          # a wink at the joke
     (["--demo"], 13.0),                          # laughing at it
     (["--demo"], 17.5),                          # listening
     (["--demo"], 20.5),                          # sad: nothing could answer
-    (["--demo", "--face", "mark1"], 0.8),        # the Mark 1, talking
+    (["--demo", "--face", "mark1"], 4.7),        # the Mark 1, talking
 ]
 PER_ROW = 3
+
+# skills' pages: (arguments, seconds, keys pressed just before) – docs/pages.png
+PAGES = [
+    (["--demo", "pages"], 2.5, ""),              # markdown
+    (["--demo", "pages"], 9.0, ""),              # a recipe's second page of three
+    (["--demo", "pages"], 17.5, ""),             # the weather
+    (["--demo", "pages"], 21.0, ""),             # a timer
+    (["--demo", "pages"], 28.0, ""),             # the player
+    (["--demo", "pages"], 35.5, ""),             # a question over a teacher's page
+    (["--demo", "pages"], 41.0, ""),             # yes or no
+    (["--demo", "pages"], 46.5, "\x1b[B"),       # choose from a list (one down)
+    (["--demo", "pages"], 54.0, "Andreas"),      # type an answer
+]
 
 
 def colour(value, default):
@@ -88,13 +101,23 @@ class Terminal:
         return paint(self.screen)
 
     def close(self) -> None:
-        os.write(self.fd, b"q")
-        os.waitpid(self.pid, 0)
+        os.write(self.fd, b"\x03")   # Ctrl-C: quits even when a field takes the letters
+        while os.waitpid(self.pid, os.WNOHANG) == (0, 0):  # keep reading, or it may wait to write and never quit
+            try:
+                if select.select([self.fd], [], [], 0.05)[0]:
+                    os.read(self.fd, 65536)
+            except OSError:
+                pass
 
 
-def shoot(args, at) -> Image.Image:
+def shoot(args, at, keys="") -> Image.Image:
     terminal = Terminal(args)
-    terminal.run(at)
+    if keys:
+        terminal.run(at - 0.8)
+        os.write(terminal.fd, keys.encode())
+        terminal.run(0.8)
+    else:
+        terminal.run(at)
     picture = terminal.picture()
     terminal.close()
     return picture
@@ -115,6 +138,9 @@ def sheet(pictures, per_row, path) -> None:
 def main():
     out = ROOT / "docs" / "screens.png"
     sheet([shoot(args, at) for args, at in SHOTS], PER_ROW, out)
+    print(out)
+    out = ROOT / "docs" / "pages.png"
+    sheet([shoot(args, at, keys) for args, at, keys in PAGES], PER_ROW, out)
     print(out)
 
 

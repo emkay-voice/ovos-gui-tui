@@ -36,29 +36,6 @@ def fit(text: str, cells: int) -> str:
     return out + "…"
 
 
-def wrap(text: str, cells: int) -> list:
-    """A plain text in lines of at most ``cells`` cells, broken between words."""
-    lines, line = [], ""
-    for word in text.split():
-        candidate = f"{line} {word}" if line else word
-        if width_of(candidate) <= cells:
-            line = candidate
-        else:
-            if line:
-                lines.append(line)
-            line = fit(word, cells)
-    if line:
-        lines.append(line)
-    return lines
-
-
-def centre(text: str, cells: int, style: str = "") -> str:
-    """A plain text centred in ``cells`` cells, styled."""
-    text = fit(text, cells)
-    left = max(0, (cells - width_of(text)) // 2)
-    return " " * left + style + text + RESET
-
-
 class Screen:
     def __init__(self, out=sys.stdout):
         self.out = out

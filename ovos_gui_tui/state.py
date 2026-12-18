@@ -71,28 +71,3 @@ class GuiState:
         self.stack.remove(ns)
         self.stack.insert(0, ns)
 
-
-# The fields a page's data most often carries its words in, in the order they are shown.
-TEXT_KEYS = ("title", "heading", "header", "subtitle", "text", "caption", "body", "message", "label",
-             "description", "status", "markdown")
-
-
-def page_lines(ns: Namespace) -> list:
-    """A readable plain version of any page: its words, a line each. A terminal can't show pictures well,
-    so this is what every template comes down to here."""
-    lines, data = [], ns.data or {}
-    for key in TEXT_KEYS:
-        value = data.get(key)
-        if isinstance(value, (str, int, float)) and str(value).strip():
-            lines.append(str(value).strip())
-    if not any(kind in (ns.template or "").lower() for kind in ("list", "grid", "select", "table")):
-        return lines  # a skill's data may hold more than its page shows: only list pages show their items
-    for key in ("items", "options", "rows"):  # lists and choices: a line per item
-        for item in data.get(key) or []:
-            if isinstance(item, dict):
-                words = [str(item[k]) for k in ("title", "label", "text", "name") if item.get(k)]
-                if words:
-                    lines.append("• " + " – ".join(words))
-            elif isinstance(item, (str, int, float)):
-                lines.append(f"• {item}")
-    return lines

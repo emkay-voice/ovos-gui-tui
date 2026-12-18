@@ -6,6 +6,7 @@ listener over the bus, and each step is checked on the terminal screen. Writes d
     python e2e/run.py
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -20,11 +21,17 @@ EXPECT = {
     "rest": ["● ws://127.0.0.1:18182/gui1"],
     "listening": [],
     "thinking": [],
-    "speaking": ["Here is your list.", "Shopping", "• Eggs", "• Milk", f"{SKILL} · SYSTEM_list"],
+    "speaking": ["Shopping", "• Eggs", "• Milk", f"{SKILL} · SYSTEM_list"],
     "text": ["ovos-gui-tui", "Hello from a real OVOS bus", f"{SKILL} · SYSTEM_text"],
+    # what is said with no page: in a speech bubble
+    "said": ["│ That was the list. │"],
     # nothing could answer: the page is gone and the face is sad for a moment
     "unmatched": ["Emkay   f face"],
+    # a yes/no question; run.py presses Enter on the first answer
+    "confirm": ["Did the test work?", "[ It did ]  [ No ]"],
 }
+# what must reach the bus when the answer is chosen
+ANSWER = {"namespace": SKILL, "event": "confirm", "data": {"answer": True}}
 
 
 def main():
@@ -33,7 +40,16 @@ def main():
     skill = subprocess.Popen([sys.executable, str(ROOT / "e2e" / "skill.py"), "2"], stdout=subprocess.PIPE, text=True)
     pictures, failed = [], []
     for line in skill.stdout:
-        name = json.loads(line)["step"]
+        if not line.startswith("{"):              # OVOS' own log lines
+            continue
+        step = json.loads(line)
+        name = step["step"]
+        if name == "answered":
+            ok = step["data"] == ANSWER
+            print(f"{'✓' if ok else '✗'} answered: {step['data']}")
+            if not ok:
+                failed.append(name)
+            continue
         terminal.run(1.2)
         screen = terminal.text()
         missing = [want for want in EXPECT[name] if want not in screen]
@@ -42,6 +58,8 @@ def main():
             failed.append(name)
             print(screen)
         pictures.append(terminal.picture())
+        if name == "confirm":
+            os.write(terminal.fd, b"\r")         # Enter: the first answer
     skill.wait()
     terminal.close()
     sheet(pictures, 3, ROOT / "docs" / "e2e.png")

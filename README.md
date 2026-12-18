@@ -3,21 +3,24 @@
 > **Alpha** – it may still change. Versions are `0.1.0a1`, `0.1.0a2` … until it settles; then `0.1.0`.
 
 OpenVoiceOS' screen in a terminal: the face, drawn in half blocks, that listens, thinks, talks with the visemes,
-blinks, laughs and is sad when nothing could answer. What is said is written under it, and a skill's page is shown
-as words. Made for [Emkay](https://emkay.ai), works on any OpenVoiceOS.
+blinks, laughs and is sad when nothing could answer. What it says comes in a speech bubble, word by word. Skills'
+pages are shown as text – markdown, lists, tables, the weather, a timer, the player – and a question can be answered
+right there: yes or no, a choice from a list, or a typed answer. Made for [Emkay](https://emkay.ai), works on any
+OpenVoiceOS.
 
 It is a GUI-1 client, like [ovos-gui-visage](https://github.com/OscillateLabsLLC/ovos-gui-visage) and
 [ovos-gui-web](https://github.com/emkay-voice/ovos-gui-web): it talks to the GUI-1 adapter over a WebSocket and
 shows what it is told. It is kept small and plain on purpose, so it can also be read as **a reference for the
 GUI-1 protocol**: one file for each part, each one saying what it does and why.
 
-![Emkay's face in a terminal: talking with what is said under it, winking, laughing, listening, sad, and the Mark 1 talking](https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/docs/screens.png)
+![Emkay's face in a terminal: talking, with what it says in a speech bubble, winking, laughing, listening, sad, and the Mark 1 talking](https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/docs/screens.png)
 
 ## Run it
 
 ```sh
 pip install ovos-gui-tui
 ovos-gui-tui --demo                    # recorded frames: no OVOS needed
+ovos-gui-tui --demo pages              # skills' pages, questions and answers
 ovos-gui-tui                           # the adapter on this machine, ws://127.0.0.1:18182/gui1
 ovos-gui-tui --host 192.168.1.50       # another OVOS
 ovos-gui-tui --face mark1              # the Mycroft Mark 1
@@ -29,10 +32,18 @@ ovos-gui-tui --face mark1              # the Mycroft Mark 1
 | `--url` | The adapter's whole address instead (`ws://host:18182/gui1`). |
 | `--session` | The GUI-1 session to show (default `default`). |
 | `--face` | `emkay` (default) or `mark1`. `f` switches while it runs. |
-| `--demo [RECORDING]` | Play recorded frames: `tour` (default), `expressions`, or a `.jsonl` file of your own. |
+| `--demo [RECORDING]` | Play recorded frames: `tour` (default), `pages`, `expressions`, or a `.jsonl` file of your own. |
 | `--colors` | `24bit` or `256`. By default it goes by what the terminal says (`COLORTERM`). |
 
-`q` quits. It is best in a terminal of at least 60 × 20; bigger is smoother. A console with no desktop at all, such
+| Keys | |
+|---|---|
+| `↑` `↓` (`←` `→` for yes/no), `Enter` | Choose an answer and send it. |
+| typing, `Enter`, `Esc` | In a field: type, send, clear. |
+| `←` `→`, `PgUp` `PgDn` | Turn the page, when a skill has more than one. |
+| `f` | The next face. |
+| `q`, `Esc`, `Ctrl-C` | Quit (in a field only `Ctrl-C`, since letters are typed there). |
+
+It is best in a terminal of at least 60 × 20; bigger is smoother. A console with no desktop at all, such
 as a Raspberry Pi with a screen that starts straight into a terminal, works as long as it has 256 colours.
 
 **What OVOS needs.** ovos-gui 1.6 or later with a GUI-1 adapter, such as visage's
@@ -69,8 +80,10 @@ Each part of the protocol is one small file in `ovos_gui_tui/`:
 | [status.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/status.py) | The status topics a screen follows (gui-1.md 5.3), with the legacy Mycroft names they replace. |
 | [face.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/face.py) | The face's timing: status roles in, a pose for any moment out – listening, thinking, waiting, speaking with the visemes, blinking, expressions, asleep. |
 | [faces/](https://github.com/emkay-voice/ovos-gui-tui/tree/main/ovos_gui_tui/faces) | The faces, on visage's 480 × 800 frame like ovos-gui-web's face packs. They only draw a pose. |
+| [pages.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/pages.py), [markdown.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/markdown.py) | The GUI-1 templates as text, and which `interaction` each answer sends. |
+| [text.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/text.py), [keys.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/keys.py) | Styled text wrapped to the screen; the keys a terminal sends. |
 | [canvas.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/canvas.py), [screen.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/screen.py) | Pixels as half blocks (`▀`, two pixels a cell) with smooth edges, and the terminal: plain ANSI, only changed lines rewritten. No curses. |
-| [app.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/app.py) | Ties them together and lays out the screen. |
+| [app.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/app.py) | Ties them together: lays out the screen, the speech bubbles, and sends what the user chose. |
 | [replay.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/replay.py) | A pretend adapter that plays recordings, for `--demo` and the tests. |
 
 A real session with ovos-gui-plugin-visage, recorded during the end-to-end test below (one JSON object per
@@ -96,19 +109,53 @@ WebSocket message, shortened):
 
 The only thing it needs besides Python is [websockets](https://pypi.org/project/websockets/).
 
-## What it shows of a page
+## Speech bubbles and pages
 
-A terminal can't show a skill's pictures and buttons well, so every template comes down to its words: the title and
-text, and a line for each item of a list, grid or table. The status line names the skill and the template on
-screen. It sends no `interaction` or `focus` frames back, and it can't start listening; those can come later.
+With no page on screen, what is said comes in a speech bubble from the face, word by word as fast as it is spoken
+(the visemes say how long the line takes). When a skill shows a page, the face moves to the top and the page fills
+the rest; then only a question (`expect_response`) comes in a bubble, and only when the page doesn't already say it.
+
+Every GUI-1 template has a text version. A terminal can't show pictures or video, so they become a line saying what
+they are.
+
+| Template | Shown as |
+|---|---|
+| `SYSTEM_text` | The title and the text; with `"format": "markdown"`: headings, **bold**, *italic*, `code`, lists, quotes, tables, code blocks, a line across. Links show their text and pictures their description – nothing in it is ever run. |
+| `SYSTEM_list`, `SYSTEM_grid`, `SYSTEM_table` | Bullets, the titles in columns, a table with its columns lined up. |
+| `SYSTEM_status`, `SYSTEM_error`, `SYSTEM_loading` | ✓ or ✕ with its label, ! with the detail, a spinner. |
+| `SYSTEM_clock`, `SYSTEM_timer` | Big digits; the timer counts down, then says how long ago it ended. |
+| `SYSTEM_weather` | The place, the temperature and the weather, low / high, the next days. |
+| `SYSTEM_audio_player`, `SYSTEM_media_player`, OCP's `OVOSSyncPlayer` | The title, the artist, how far it has come, what comes next; play / pause. |
+| `SYSTEM_html`, `SYSTEM_url`, `SYSTEM_map` | The page's words, the address, the coordinates. |
+| `SYSTEM_image`, `SYSTEM_video_player` | ▣ with the caption; the title, and that video isn't shown here. |
+| `SYSTEM_confirm`, `SYSTEM_select`, `SYSTEM_input` | The question with its answers to choose from, or a field to type in. |
+| a skill's own page | Its title and text, when its data has them. |
+
+A `SYSTEM_` template it doesn't know leaves the face on screen, as gui-1.md 6.5 asks. A skill with more than one page
+shows `‹ 2 / 3 ›`, and turning the page sends a `focus` frame.
+
+**Answers go back as GUI-1 `interaction` frames**, the same events visage and ovos-gui-web send; the adapter emits
+them on the bus as `gui.interaction`:
+
+| Template | Event | Data |
+|---|---|---|
+| `SYSTEM_confirm` | `confirm` | `{"answer": true}` or `{"answer": false}` |
+| `SYSTEM_select` | `select` | `{"value": <the item's value>}` |
+| `SYSTEM_input` | `input` | `{"text": "<what was typed>"}` |
+| `SYSTEM_audio_player`, `SYSTEM_media_player` | `ovos.common_play.pause` / `ovos.common_play.resume` | `{}` |
+
+![Skills' pages: markdown, a recipe's second page, the weather, a timer, the player, a question over a teacher's page, yes or no, a choice, a typed answer](https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/docs/pages.png)
+
+It can't start listening (that takes the core bus, not GUI-1); that can come later.
 
 ## Tested against a real OVOS
 
 `e2e/` runs it against a real OVOS GUI stack – `ovos-messagebus`, `ovos-gui` 1.6 and `ovos-gui-plugin-visage`,
 pinned in `e2e/requirements.txt`, the same as ovos-gui-web's end-to-end test. `e2e/skill.py` plays a skill and the
 listener with OVOS' own `GUIInterface` and bus messages, and `e2e/run.py` checks each step on the terminal's screen:
-the handshake, listening, thinking, a list page while it speaks, a text page, and the sad face after
-`complete_intent_failure`. It runs in CI on every push.
+the handshake, listening, thinking, a list page while it speaks, a text page, what is said in a speech bubble, the
+sad face after `complete_intent_failure`, and a `SYSTEM_confirm` question answered on the screen with Enter – the
+answer is checked where it arrives, as `gui.interaction` on the bus. It runs in CI on every push.
 
 ```sh
 pip install -r e2e/requirements.txt -e ".[docs]"
@@ -116,14 +163,14 @@ e2e/stack.sh
 python e2e/run.py
 ```
 
-![The end-to-end run: rest, listening, thinking, a list while speaking, a text page, and sad when nothing could answer](https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/docs/e2e.png)
+![The end-to-end run: rest, listening, thinking, a list while speaking, a text page, a speech bubble, sad when nothing could answer, and a yes/no question](https://raw.githubusercontent.com/emkay-voice/ovos-gui-tui/main/docs/e2e.png)
 
 ## Develop
 
 ```sh
 pip install -e ".[test,docs]"
-pytest -q tests           # the protocol, the state, the face's timing, the client over replays and a WebSocket
-python tools/shots.py     # docs/screens.png, taken from the demo running in a pseudo-terminal
+pytest -q tests           # the protocol, the state, the pages, the face's timing, answers, the client over replays and a WebSocket
+python tools/shots.py     # docs/screens.png and docs/pages.png, taken from the demos running in a pseudo-terminal
 ```
 
 ## Category
