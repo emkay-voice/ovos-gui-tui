@@ -51,8 +51,12 @@ def main():
                 failed.append(name)
             continue
         terminal.run(1.2)
-        screen = terminal.text()
-        missing = [want for want in EXPECT[name] if want not in screen]
+        for _ in range(15):                       # what is said comes word by word: give it up to 3 s more
+            screen = terminal.text()
+            missing = [want for want in EXPECT[name] if want not in screen]
+            if not missing:
+                break
+            terminal.run(0.2)
         print(f"{'✗' if missing else '✓'} {name}" + (f": missing {missing}" if missing else ""))
         if missing:
             failed.append(name)
