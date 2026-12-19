@@ -1,0 +1,8 @@
+# The bus messages this repo sends and hears – read by the Emkay technical manual
+# (emkay.ai/technical-manual), format: github.com/emkay-voice/design/blob/main/guide/bus.md
+
+listens:
+  ovos.screen.settings.get:
+    does: 'control panel''s Screen page: answers with the screen''s own settings (face, size, theme …)'
+  ovos.screen.settings.set:
+    does: 'control panel''s Screen page: saves the screen''s own settings'
