@@ -249,8 +249,15 @@ drawing function, so a template is added in one place. It follows §3.4:
 - **Questions:** `SYSTEM_confirm`, `SYSTEM_select`, `SYSTEM_input` (section 8).
 - **The face:** `SYSTEM_face` and `SYSTEM_idle` show the face itself.
 
-A `SYSTEM_` template the client doesn't know gives no page, so the face stays. A skill's own template name (a
-page made for one skill) gets its title and text, if its data has them (`degraded`). Older names
+**The skills' own pages.** The skills OVOS ships with mostly show their own QML pages, not GUI-1 templates:
+ovos-skill-date-time shows `time` with `time_string` in its data, not `SYSTEM_clock`. A screen that only knows the
+templates would show nothing for "what time is it". [skills.py](../ovos_gui_tui/skills.py) draws the common ones
+from the same session data their QML pages read, keyed `<skill_id>/<page>` (the clock and date, the weather pages,
+ovos-skill-alerts' timers and alarms, OCP's lists), as ovos-gui-web and visage do; their buttons send what the
+skills' QML sends. Keying by skill matters: another skill's page called `time` is not the clock.
+
+A `SYSTEM_` template the client doesn't know gives no page, so the face stays. Any other skill's own template name
+gets its title and text, if its data has them (`degraded`). Older names
 (`SYSTEM_TextFrame`, `SYSTEM_ImageFrame` …) are drawn as the new ones.
 
 What is said goes with the pages. With no page, it comes in a speech bubble from the face, word by word, as fast

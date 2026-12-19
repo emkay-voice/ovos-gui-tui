@@ -261,7 +261,7 @@ class App:
         right = cols - face_cols if side else cols
         ns = self.state.current
         width = max(10, min(right - 4, PAGE_WIDTH))
-        self.page = render_page(ns.template, ns.data, width, now) if ns else None
+        self.page = render_page(ns.template, ns.data, width, now, ns.skill_id) if ns else None
         # bedtime: the face sleeps at night once nothing has happened for a while and nothing is on the screen
         t, s = self.local(), self.settings
         self.face_model.night = bool(s["sleep"] and not self.page and now - self.last_active >= screen.SLEEP_AFTER

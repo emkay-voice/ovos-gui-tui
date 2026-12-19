@@ -185,11 +185,12 @@ they are.
 | `SYSTEM_status`, `SYSTEM_error`, `SYSTEM_loading` | ✓ or ✕ with its label, ! with the detail, a spinner. |
 | `SYSTEM_clock`, `SYSTEM_timer` | Big digits; the timer counts down, then says how long ago it ended. |
 | `SYSTEM_weather` | The place, the temperature and the weather, low / high, the next days. |
-| `SYSTEM_audio_player`, `SYSTEM_media_player`, OCP's `OVOSSyncPlayer` | The title, the artist, how far it has come, what comes next; play / pause. |
+| `SYSTEM_audio_player`, `SYSTEM_media_player`, OCP's `OVOSSyncPlayer` | The title, the artist, how far it has come, what comes next; previous, play / pause and next. |
 | `SYSTEM_html`, `SYSTEM_url`, `SYSTEM_map` | The page's words, the address, the coordinates. |
 | `SYSTEM_image`, `SYSTEM_video_player` | ▣ with the caption; the title, and that video isn't shown here. |
 | `SYSTEM_confirm`, `SYSTEM_select`, `SYSTEM_input` | The question with its answers to choose from, or a field to type in. |
-| a skill's own page | Its title and text, when its data has them. |
+| the pages of the skills OVOS ships with | ovos-skill-date-time's clock (in big digits) and date, ovos-skill-weather's pages, ovos-skill-alerts' timers and alarms (with Cancel and Snooze), OCP's search results and playlist ([skills.py](https://github.com/emkay-voice/ovos-gui-tui/blob/main/ovos_gui_tui/skills.py)). |
+| another skill's own page | Its title and text, when its data has them. |
 
 A `SYSTEM_` template it doesn't know leaves the face on screen, as gui-1.md 6.5 asks. A skill with more than one page
 shows `‹ 2 / 3 ›`, and turning the page sends a `focus` frame.

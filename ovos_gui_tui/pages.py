@@ -247,8 +247,12 @@ def t_ocp(d, width, now):
     titles = [text(i, "title") for i in playlist]
     here = titles.index(text(d, "title")) if text(d, "title") in titles else -1
     next_up = [t for t in titles[here + 1:here + 4] if t]
-    return Page(player(text(d, "title"), text(d, "artist"), text(d, "status") == "Playing",
-                       d.get("position"), d.get("length"), width, next_up))
+    playing = text(d, "status").lower() == "playing"
+    # previous, play/pause and next, as OCP's own QML sends them
+    return Page(player(text(d, "title"), text(d, "artist"), playing, d.get("position"), d.get("length"), width,
+                       next_up),
+                [Choice("⏮ Previous", "previous", {}), Choice("❚❚ Pause" if playing else "▶ Play",
+                 "pause" if playing else "resume", {}), Choice("⏭ Next", "next", {})], side_by_side=True)
 
 
 def t_video(d, width, now):
@@ -308,7 +312,8 @@ TEMPLATES = {
     "SYSTEM_list": t_list, "SYSTEM_grid": t_grid, "SYSTEM_table": t_table,
     "SYSTEM_html": t_html, "SYSTEM_HtmlFrame": t_html, "SYSTEM_url": t_url, "SYSTEM_UrlFrame": t_url,
     "SYSTEM_clock": t_clock, "SYSTEM_timer": t_timer, "SYSTEM_weather": t_weather,
-    "SYSTEM_audio_player": t_audio_player, "SYSTEM_media_player": t_media_player, "OVOSSyncPlayer": t_ocp,
+    "SYSTEM_audio_player": t_audio_player, "SYSTEM_media_player": t_media_player,
+    "OVOSSyncPlayer": t_ocp, "PlayerLoader": t_ocp,
     "SYSTEM_video_player": t_video, "SYSTEM_map": t_map,
     "SYSTEM_confirm": t_confirm, "SYSTEM_select": t_select, "SYSTEM_input": t_input, "SYSTEM_InputBox": t_input,
 }
@@ -316,11 +321,13 @@ TEMPLATES = {
 FACE_TEMPLATES = {"SYSTEM_face", "SYSTEM_Face", "SYSTEM_idle"}
 
 
-def render_page(template: str, data: dict, width: int, now: float) -> Optional[Page]:
-    """The page for a template and its data, or None when there is nothing to show but the face."""
+def render_page(template: str, data: dict, width: int, now: float, skill_id: str = "") -> Optional[Page]:
+    """The page for a template and its data, or None when there is nothing to show but the face. A skill's own page
+    that skills.py knows (``<skill_id>/<page>``, such as the clock of ovos-skill-date-time) is drawn from there."""
+    from .skills import SKILL_PAGES  # here, not at the top: skills.py uses this module's helpers
     if template in FACE_TEMPLATES:
         return None
-    make = TEMPLATES.get(template)
+    make = SKILL_PAGES.get(f"{skill_id}/{template}") or TEMPLATES.get(template)
     if make:
         return make(data or {}, width, now)
     return None if template.startswith("SYSTEM_") else degraded(data or {}, width, now)

@@ -74,3 +74,53 @@ def test_keys():
     assert parse("a\x1b[A\x1b[B\x1b[C\x1b[D\r\x7f\x1b\t\x1b[Z\x03") == \
         ["a", "up", "down", "right", "left", "enter", "backspace", "escape", "tab", "backtab", "ctrl-c"]
     assert parse("\x1b[1;5C") == []  # a sequence it doesn't know is skipped, not typed
+
+
+# ---- the pages of the skills OVOS ships with (skills.py) ----------------------------------------------
+
+DT = "ovos-skill-date-time.openvoiceos"
+
+
+def shown(page):
+    return "\n".join(words(page))
+
+
+def test_the_clock_of_the_date_time_skill():
+    # as ovos-skill-date-time 1.1.5 sends it on a real OVOS
+    page = render_page("time", {"time_string": "14:32", "ampm_string": "", "date_string": "19/12/2026"}, 40, 0, DT)
+    assert page and "▀" in shown(page) and "19/12/2026" in shown(page)
+    twelve = render_page("time", {"time_string": "2:32 PM", "ampm_string": "", "date_string": "x"}, 40, 0, DT)
+    assert "PM" in shown(twelve)
+
+
+def test_the_date():
+    page = render_page("date", {"weekday_string": "saturday", "daymonth_string": "19 December",
+                                "year_string": "2026", "location_string": "None"}, 40, 0, DT)
+    assert shown(page).split()[:3] == ["Saturday", "19", "December"] and "None" not in shown(page)
+
+
+def test_another_skills_page_of_that_name_is_not_the_clock():
+    assert render_page("time", {"time_string": "14:32"}, 40, 0, "someone-else.skill") is None
+
+
+def test_the_weather_now_and_ahead():
+    w = "ovos-skill-weather.openvoiceos"
+    now = shown(render_page("CurrentWeather", {"currentTimezone": "Kvistgård", "currentTemperature": "3,6",
+                                               "highTemperature": 5, "lowTemperature": 1, "weatherCode": 4,
+                                               "chanceOfPrecipitation": 40, "windSpeed": "7"}, 50, 0, w))
+    assert "Kvistgård" in now and "4°" in now and "5° high" in now and "40% rain" in now and "wind 7" in now
+    days = shown(render_page("DailyForecast", {"forecast": {"all": [
+        {"date": "Sun", "weatherCondition": 8, "highTemperature": 4, "lowTemperature": 0}]}}, 50, 0, w))
+    assert "Sun" in days and "☂" in days and "0°" in days
+
+
+def test_timers_count_down_and_can_be_cancelled():
+    t = {"timerName": "eggs", "timeDelta": "4:05", "expired": False}
+    page = render_page("Timer", {"activeTimers": {"timers": [t]}}, 40, 0, "ovos-skill-alerts.openvoiceos")
+    assert "eggs" in shown(page) and "▀" in shown(page)
+    assert page.choices[0].event == "ovos.alerts.cancel_timer" and page.choices[0].data == {"timer": t}
+
+
+def test_the_player_has_its_buttons():
+    page = render_page("OVOSSyncPlayer", {"title": "B", "status": "Paused"}, 40, 0, "ovos.common_play")
+    assert [c.event for c in page.choices] == ["previous", "resume", "next"]
