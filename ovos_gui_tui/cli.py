@@ -3,6 +3,7 @@
     ovos-gui-tui                          the adapter on this machine (ws://127.0.0.1:18182/gui1)
     ovos-gui-tui --host 192.168.1.50      another OVOS
     ovos-gui-tui --face mark1             the Mark 1 face
+    ovos-gui-tui --legacy                 an OVOS without a GUI-1 adapter: ovos-gui's legacy protocol (before 1.6)
     ovos-gui-tui --demo                   recorded frames, no OVOS needed
 
 s opens ⚙: this screen's own settings, and the control panel's pages (ovos-control-panel, by default on port 8500
@@ -23,6 +24,7 @@ from . import __version__
 from .app import App
 from .client import websocket_link
 from .core import CoreLink
+from .legacy import legacy_link
 from .panel import Panel
 from . import settings
 from .faces import FACES, PackError, load
@@ -69,6 +71,9 @@ def main(argv=None) -> None:
     ap.add_argument("--session", default=DEFAULT_SESSION, help="the session to show (default 'default')")
     ap.add_argument("--core", metavar="URL",
                     help="OVOS' core bus, to talk (space) and type (Enter) to it (default ws://HOST:8181/core)")
+    ap.add_argument("--legacy", action="store_true",
+                    help="an OVOS without a GUI-1 adapter (ovos-gui before 1.6): reach ovos-gui's legacy protocol "
+                         "through the core bus, as mycroft-gui does, instead of the adapter")
     ap.add_argument("--no-core", action="store_true", help="don't use the core bus: only show")
     ap.add_argument("--panel", metavar="URL",
                     help="the control panel, for its pages under s (default http://HOST:8500/)")
@@ -88,6 +93,12 @@ def main(argv=None) -> None:
     core, host = None, args.host
     if args.demo:
         connect, where = replay_link(recording(args.demo)), f"demo: {args.demo}"
+    elif args.legacy:
+        url = args.core or f"ws://{args.host}:8181/core"
+        connect, where = legacy_link(url, args.session), f"legacy: {url}"
+        host = urlparse(url).hostname or args.host
+        if not args.no_core:
+            core = CoreLink(url, args.session)
     else:
         url = args.url or f"ws://{args.host}:{args.port}{PATH}"
         connect, where = websocket_link(url), url

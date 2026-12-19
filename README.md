@@ -23,6 +23,7 @@ ovos-gui-tui --demo pages              # skills' pages, questions and answers
 ovos-gui-tui                           # the adapter on this machine, ws://127.0.0.1:18182/gui1
 ovos-gui-tui --host 192.168.1.50       # another OVOS
 ovos-gui-tui --face mark1              # the Mycroft Mark 1
+ovos-gui-tui --legacy                  # an OVOS without a GUI-1 adapter (ovos-gui before 1.6)
 ovos-gui-tui --face ./owl.json         # a face pack of your own
 ```
 
@@ -30,6 +31,7 @@ ovos-gui-tui --face ./owl.json         # a face pack of your own
 |---|---|
 | `--host`, `--port` | Where the GUI-1 adapter runs (default `127.0.0.1`, `18182`). |
 | `--url` | The adapter's whole address instead (`ws://host:18182/gui1`). |
+| `--legacy` | For an OVOS without a GUI-1 adapter (ovos-gui before 1.6): reach ovos-gui's legacy protocol through the core bus, as mycroft-gui does, and turn it into GUI-1 here (`legacy.py`, a port of ovos-gui-web's legacy bridge). |
 | `--session` | The GUI-1 session to show (default `default`). |
 | `--core`, `--no-core` | OVOS' core bus, for talking and typing to OVOS (default `ws://<the adapter's host>:8181/core`), or none. |
 | `--panel`, `--no-panel` | The OVOS control panel, for its pages under `s` (default `http://<the adapter's host>:8500/`), or only this screen's own settings. |
@@ -55,7 +57,7 @@ It is best in a terminal of at least 60 × 20; bigger is smoother.
 desktop and no browser: [docs/CONSOLE.md](https://github.com/emkay-voice/ovos-gui-tui/blob/main/docs/CONSOLE.md)
 shows how, on the plain console or full screen in colour, with ready systemd files in `contrib/`.
 
-**What OVOS needs.** ovos-gui 1.6 or later with a GUI-1 adapter, such as visage's
+**What OVOS needs.** With `--legacy`, any ovos-gui. Otherwise ovos-gui 1.6 or later with a GUI-1 adapter, such as visage's
 [ovos-gui-plugin-visage](https://github.com/OscillateLabsLLC/ovos-gui-plugin-visage), in `mycroft.conf`:
 
 ```json
