@@ -117,6 +117,30 @@ same way, and a screen with no keyboard from the panel on a phone. The page asks
 `webui.pages.packages` in `mycroft.conf`.
 [docs/SCREEN.md](https://github.com/emkay-voice/ovos-gui-tui/blob/main/docs/SCREEN.md) describes the contract.
 
+## Without the control panel
+
+The settings are in `~/.config/ovos-gui-tui/screen.json`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `face` | `"emkay"` | `"emkay"`, `"visage"` or `"mark1"` |
+| `speech` | `true` | Speech bubbles |
+| `savers` | `true` | Screensavers |
+| `sleep` | `true` | The face sleeps at night |
+| `sleep_from` | `"22:00"` | When the night begins |
+| `sleep_to` | `"06:00"` | When it ends |
+
+For example, the Mark 1, awake all night:
+
+```json
+{
+  "face": "mark1",
+  "sleep": false
+}
+```
+
+Start ovos-gui-tui again afterwards. What you leave out is as it was.
+
 ## GUI-1, as this client speaks it
 
 **[docs/HOW-IT-WORKS.md](https://github.com/emkay-voice/ovos-gui-tui/blob/main/docs/HOW-IT-WORKS.md)** walks
